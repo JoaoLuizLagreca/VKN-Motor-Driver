@@ -4,6 +4,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <unistd.h>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -11,20 +12,18 @@
 #include <driver.hpp>
 #include <servermacros.h>
 
-typedef unsigned char byte;
-
 void closure();
-void treatData(byte *data);
+void treatData(uint8_t *data);
 
 struct sockaddr_un addr;
 int listen_sock, client;
-byte *buffer;
+uint8_t *buffer;
 motor::driver motor_drv;
-byte drv_mode = DRIVER_MODE_BASIC;
+uint8_t drv_mode = DRIVER_MODE_BASIC;
 
 int main() {
 	int ret;
-	int bfs = BUFFER_SIZE * sizeof(byte);
+	int bfs = BUFFER_SIZE * sizeof(uint8_t);
 	
 	printf("Initializing motor driver server... \n");
 	
@@ -79,7 +78,7 @@ int main() {
 				continue;
 			}
 			
-			buffer = (byte*) malloc(bfs);
+			buffer = (uint8_t*) malloc(bfs);
 			while (true) {
 				memset(buffer, 0, bfs);
 				ret = recv(client, buffer, bfs, 0);
@@ -113,8 +112,11 @@ void closure() {
 	return;
 }
 
-void treatData(byte *data){
+void treatData(uint8_t *data){
 	printf("Received command %#04x\n", data[0]);
+
+	int ret;
+	uint8_t *r_buf;
 	
 	switch(data[0]){
 		case FUNC_SETMODE:
@@ -128,15 +130,25 @@ void treatData(byte *data){
 		break;
 
 		case FUNC_GETMODE:
-			byte *r_buf = (byte *)malloc(sizeof(byte));
+			r_buf = (uint8_t *)malloc(sizeof(uint8_t));
 			r_buf[0] = drv_mode;
 
-			int ret = send(client, r_buf, sizeof(char), MSG_EOR);
+			ret = send(client, r_buf, sizeof(char), MSG_EOR);
 			if (ret == -1) {
 				perror("GETMODE Error responding client");
 			}
 
 			free(r_buf);
+		break;
+
+		case FUNC_FORWARD:
+			motor_drv.setWheelMode(MOTOR_A, WHEEL_MODE_FORW);
+			motor_drv.setWheelMode(MOTOR_B, WHEEL_MODE_FORW);
+		break;
+
+		case FUNC_BACKWARD:
+			motor_drv.setWheelMode(MOTOR_A, WHEEL_MODE_BACK);
+			motor_drv.setWheelMode(MOTOR_B, WHEEL_MODE_BACK);
 		break;
 	}
 }

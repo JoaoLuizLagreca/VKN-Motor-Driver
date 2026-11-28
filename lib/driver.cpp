@@ -3,6 +3,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <gpiod.h>
+#include <memory>
 using namespace std;
 
 #define	GPIO_B     "gpiochip1"
@@ -23,7 +24,6 @@ using namespace std;
 #define NAME_MOTB2 "Motor B Input 2"
 
 namespace motor {
-	/* FIXME: Por razòes de segurança, as GPIOs não podem ser inicializadas no construtor */
 	driver::driver() {
 		w_speed[MOTOR_A] = 255;
 		w_speed[MOTOR_B] = 255;
@@ -51,10 +51,11 @@ namespace motor {
 			if(!mot1_in1 || !mot1_in2 || !ena_1) {
 				goto error_mot1;
 			}
+			errno = 0;
 			ret1 = gpiod_line_request_output(mot1_in1, NAME_MOTA1, 0);
 			ret2 = gpiod_line_request_output(mot1_in2, NAME_MOTA2, 0);
-			ret3 = gpiod_line_request_output(ena_1,    NAME_ENAA, 0);
-			if(ret1 != 0 || ret2 != 0 || ret3 != 0){
+			pwm_a = std::unique_ptr<motor::pwm>(new motor::pwm(ena_1, NAME_ENAA));
+			if(ret1 != 0 || ret2 != 0 || errno != 0){
 				goto error_mot1;
 			}
 			goto setup_mot2;
@@ -66,13 +67,14 @@ namespace motor {
 			mot2_in1 = gpiod_chip_get_line(chip_c, LINE_MOTB1);
 			mot2_in2 = gpiod_chip_get_line(chip_c, LINE_MOTB2);
 			ena_2    = gpiod_chip_get_line(chip_b, LINE_ENAB);
-			if(!mot2_in1 || !mot2_in2) {
+			if(!mot2_in1 || !mot2_in2 || !ena_2) {
 				goto error_mot2;
 			}
+			errno = 0;
 			ret1 = gpiod_line_request_output(mot2_in1, NAME_MOTB1, 0);
 			ret2 = gpiod_line_request_output(mot2_in2, NAME_MOTB2, 0);
-			ret3 = gpiod_line_request_output(ena_2,    NAME_ENAB, 0);
-			if(ret1 != 0 || ret2 != 0 || ret3 != 0){
+			pwm_b = std::unique_ptr<motor::pwm>(new motor::pwm(ena_2, NAME_ENAB));
+			if(ret1 != 0 || ret2 != 0 || errno != 0){
 				goto error_mot2;
 			}
 			goto end_setup;
@@ -80,6 +82,8 @@ namespace motor {
 			free();
 			throw std::runtime_error("Error initializing Motor B");
 		end_setup:
+			pwm_a->start();
+			pwm_b->start();
 			return;
 	}
 			
@@ -87,10 +91,10 @@ namespace motor {
 		/* FIXME: Você não deve correr o risco de liberar ponteiros que não existem */
 		gpiod_line_release(mot1_in1);
 		gpiod_line_release(mot1_in2);
-		gpiod_line_release(ena_1);
+		pwm_a->kill();
 		gpiod_line_release(mot2_in1);
 		gpiod_line_release(mot2_in2);
-		gpiod_line_release(ena_2);
+		pwm_b->kill();
 		gpiod_chip_close(chip_b);
 		gpiod_chip_close(chip_c);
 	}

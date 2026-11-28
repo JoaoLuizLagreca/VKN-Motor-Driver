@@ -1,6 +1,8 @@
 #pragma once
 
 #include <gpiod.h>
+#include "pwm.hpp"
+#include <memory>
 
 #define MOTOR_A 0x00
 #define MOTOR_B 0x01
@@ -18,6 +20,7 @@ namespace motor {
 			struct gpiod_line *mot1_in1, *mot1_in2, *ena_1,
 							  *mot2_in1, *mot2_in2, *ena_2;
 			unsigned char w_speed[2], w_mode[2];
+			std::unique_ptr<motor::pwm> pwm_a, pwm_b;
 			
 		public:
 			driver();

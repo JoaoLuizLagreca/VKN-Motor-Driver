@@ -18,10 +18,10 @@ namespace motor {
             uint8_t speed;
             int8_t angle;
             uint8_t mvt_mode;
-            motor::driver motor_drv;
+            motor::driver &motor_drv;
             void update_wheels();
         public:
-            controller(motor::driver motor_drv);
+            explicit controller(motor::driver &motor_drv);
             void setMovementMode(uint8_t mvt_mode);
             uint8_t getMovementMode();
             void setAngle(int8_t angle);

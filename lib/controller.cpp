@@ -1,6 +1,8 @@
+#pragma once
+
+#include "controller.hpp"
 #include <stdio.h>
 #include <stdlib.h>
-#include "controller.hpp"
 #include "driver.hpp"
 #include "servermacros.h"
 #include <cmath>
@@ -9,11 +11,10 @@
 
 
 namespace motor {
-    controller::controller(motor::driver motor_drv) {
-        speed = 255;
+    controller::controller(motor::driver &motor_drv) : motor_drv(motor_drv) {
+        speed = 0xFF;
         angle = 0;
         mvt_mode = MVT_MODE_IDLE;
-        this->motor_drv = motor_drv;
 
         update();
     }
