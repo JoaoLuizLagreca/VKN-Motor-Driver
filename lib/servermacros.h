@@ -15,11 +15,9 @@
 
 /* Advanced controls */
 #define FUNC_CHKSPEED     0x10 /* Get left and right wheel speed from sensors */
-#define FUNC_SLWSPEED     0x11 /* Set left wheel speed */
-#define FUNC_GLWSPEED     0x12 /* Get left wheel speed */
+#define FUNC_GETWSPED     0x11 /* Get left and right wheel targeted speed */
+#define FUNC_SLWSPEED     0x12 /* Set left wheel speed */
 #define FUNC_SRWSPEED     0x13 /* Set right wheel speed */
-#define FUNC_GRWSPEED     0x14 /* Get right wheel speed */
+#define FUNC_GETWMODE     0x14 /* Get left and right wheel mode */
 #define FUNC_SLWMODE      0x15 /* Set left wheel mode */
-#define FUNC_GLWMODE      0x16 /* Get left wheel mode */
-#define FUNC_SRWMODE      0x17 /* Set right wheel mode */
-#define FUNC_GRWMODE      0x18 /* Get right wheel mode */
+#define FUNC_SRWMODE      0x16 /* Set right wheel mode */
