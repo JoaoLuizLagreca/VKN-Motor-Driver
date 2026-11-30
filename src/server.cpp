@@ -10,6 +10,7 @@
 #include <sys/un.h>
 #include <sys/stat.h>
 #include <driver.hpp>
+#include <controller.hpp>
 #include <servermacros.h>
 
 void closure();
@@ -19,7 +20,7 @@ struct sockaddr_un addr;
 int listen_sock, client;
 uint8_t *buffer;
 motor::driver motor_drv;
-uint8_t drv_mode = DRIVER_MODE_BASIC;
+motor::controller ctrl(motor_drv);
 
 int main() {
 	int ret;
@@ -68,6 +69,7 @@ int main() {
 	
 	/* FIXME: Detectar erro */
 	motor_drv.init();
+	ctrl.update();
 	
 	printf("Motor driver server started\n");
 	
@@ -105,8 +107,7 @@ void closure() {
 	unlink(SOCKET_NAME);
 	
 	/* FIXME: Verificar se o driver foi iniciado */
-	motor_drv.setWheelMode(MOTOR_A, WHEEL_MODE_IDLE);
-	motor_drv.setWheelMode(MOTOR_B, WHEEL_MODE_IDLE);
+	ctrl.setMovementMode(MVT_MODE_IDLE);
 	motor_drv.free();
 	
 	return;
@@ -119,36 +120,56 @@ void treatData(uint8_t *data){
 	uint8_t *r_buf;
 	
 	switch(data[0]){
-		case FUNC_SETMODE:
-			if(data[1] < 0x00 || data[1] > 0x01) {
-				perror("Invalid driver mode");
-				return;
-			}
-
-			drv_mode = data[1];
-			printf("Setting functin mode to %#04x\n", data[1]);
-		break;
-
-		case FUNC_GETMODE:
-			r_buf = (uint8_t *)malloc(sizeof(uint8_t));
-			r_buf[0] = drv_mode;
-
-			ret = send(client, r_buf, sizeof(char), MSG_EOR);
-			if (ret == -1) {
-				perror("GETMODE Error responding client");
-			}
-
-			free(r_buf);
-		break;
-
 		case FUNC_FORWARD:
-			motor_drv.setWheelMode(MOTOR_A, WHEEL_MODE_FORW);
-			motor_drv.setWheelMode(MOTOR_B, WHEEL_MODE_FORW);
+			ctrl.setMovementMode(MVT_MODE_FWRD);
 		break;
 
 		case FUNC_BACKWARD:
-			motor_drv.setWheelMode(MOTOR_A, WHEEL_MODE_BACK);
-			motor_drv.setWheelMode(MOTOR_B, WHEEL_MODE_BACK);
+			ctrl.setMovementMode(MVT_MODE_BACK);
+		break;
+
+		case FUNC_STOP:
+			ctrl.setMovementMode(MVT_MODE_STOP);
+		break;
+
+		case FUNC_IDLE:
+			ctrl.setMovementMode(MVT_MODE_IDLE);
+		break;
+
+		case FUNC_CLKWISE:
+			ctrl.setMovementMode(MVT_MODE_CLKW);
+		break;
+
+		case FUNC_CCKWISE:
+			ctrl.setMovementMode(MVT_MODE_CCKW);
+		break;
+
+		case FUNC_SETSPEED:
+			ctrl.setSpeed(data[1]);
+		break;
+
+		case FUNC_GETSPEED:
+			r_buf = (uint8_t *)malloc(sizeof(uint8_t));
+			r_buf[0] = ctrl.getSpeed();
+
+			ret = send(client, r_buf, sizeof(uint8_t), MSG_EOR);
+			if (ret == -1) {
+				perror("GETSPEED Error responding client");
+			}
+		break;
+
+		case FUNC_SETANGLE:
+			ctrl.setAngle(data[1]);
+		break;
+
+		case FUNC_GETANGLE:
+			r_buf = (uint8_t *)malloc(sizeof(int8_t));
+			r_buf[0] = ctrl.getAngle();
+
+			ret = send(client, r_buf, sizeof(int8_t), MSG_EOR);
+			if (ret == -1) {
+				perror("GETANGLE Error responding client");
+			}
 		break;
 	}
 }
