@@ -37,7 +37,7 @@ namespace motor {
                 gpiod_line_set_value(ln, 0);
                 usleep(us_total);
             } else {
-                dtc_time = (us_total * speed) / 0xFF; /* Evitar usar ponto-flutuante para gerar menos estresse na CPU */
+                dtc_time = (us_total * speed) / 0xFF; /* Evitar usar ponto-flutuante para gerar menos estresse na CPU - A FPU existe para acelerar, mas a quantidade de cálculos por segundo é mais limitada */
 
                 gpiod_line_set_value(ln, 1);
                 usleep(dtc_time);
