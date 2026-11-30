@@ -23,5 +23,7 @@ namespace motor {
         pwm(struct gpiod_line *ln, char *line_name);
         void start();
         void kill();
+        void setSpeed(uint8_t speed);
+        uint8_t getSpeed();
     };
 }

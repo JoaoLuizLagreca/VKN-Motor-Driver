@@ -58,4 +58,12 @@ namespace motor {
         thr->join();
         gpiod_line_release(ln);
     }
+
+    void pwm::setSpeed(uint8_t speed) {
+        this->speed = speed;
+    }
+
+    uint8_t pwm::getSpeed() {
+        return speed;
+    }
 }
