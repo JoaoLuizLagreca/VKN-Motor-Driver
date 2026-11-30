@@ -25,8 +25,6 @@ using namespace std;
 
 namespace motor {
 	driver::driver() {
-		w_speed[MOTOR_A] = 255;
-		w_speed[MOTOR_B] = 255;
 		w_mode[MOTOR_A] = WHEEL_MODE_IDLE;
 		w_mode[MOTOR_B] = WHEEL_MODE_IDLE;
 		
@@ -101,7 +99,7 @@ namespace motor {
 	
 	/* TODO: Movimentos devem alternar pela velocidade das rodas e não diretamente */
 	
-	void driver::setWheelMode(int motor_id, int mode){
+	void driver::setWheelMode(int motor_id, uint8_t mode){
 		switch(motor_id) {
 			case MOTOR_A:
 				printf("Changing motor A mode to %d\n", mode);
@@ -158,7 +156,7 @@ namespace motor {
 		w_mode[motor_id] = mode;
 	}
 	
-	unsigned char driver::getWheelMode(int motor_id) {
+	uint8_t driver::getWheelMode(int motor_id) {
 		if (motor_id > 1 || motor_id < 0) {
 			throw std::runtime_error("Invalid motor");
 		}
@@ -166,20 +164,30 @@ namespace motor {
 		return w_mode[motor_id];
 	}
 	
-	void driver::setWheelSpeed(int motor_id, unsigned char speed) {
-		if (motor_id > 1 || motor_id < 0) {
-			throw std::runtime_error("Invalid motor");
+	void driver::setWheelSpeed(int motor_id, uint8_t speed) {
+		switch(motor_id) {
+			case MOTOR_A:
+				pwm_a->setSpeed(speed);
+			break;
+			case MOTOR_B:
+				pwm_b->setSpeed(speed);
+			break;
+			default:
+				throw std::runtime_error("Invalid motor");
 		}
-		
-		w_speed[motor_id] = speed;
 	}
 	
-	unsigned char driver::getWheelSpeed(int motor_id) {
-		if (motor_id > 1 || motor_id < 0) {
-			throw std::runtime_error("Invalid motor");
+	uint8_t driver::getWheelSpeed(int motor_id) {
+		switch(motor_id) {
+			case MOTOR_A:
+				pwm_a->getSpeed();
+			break;
+			case MOTOR_B:
+				pwm_b->getSpeed();
+			break;
+			default:
+				throw std::runtime_error("Invalid motor");
 		}
-		
-		return w_speed[motor_id];
 	}
 	  
 }
