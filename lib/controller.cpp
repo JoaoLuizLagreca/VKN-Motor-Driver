@@ -15,8 +15,6 @@ namespace motor {
         speed = 0xFF;
         angle = 0;
         mvt_mode = MVT_MODE_IDLE;
-
-        update();
     }
 
     void controller::update_wheels(){
