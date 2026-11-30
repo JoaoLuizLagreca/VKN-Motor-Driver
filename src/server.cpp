@@ -118,6 +118,7 @@ void treatData(uint8_t *data){
 
 	int ret;
 	uint8_t *r_buf;
+	uint8_t buf_s = 0;
 	
 	switch(data[0]){
 		case FUNC_FORWARD:
@@ -149,10 +150,11 @@ void treatData(uint8_t *data){
 		break;
 
 		case FUNC_GETSPEED:
-			r_buf = (uint8_t *)malloc(sizeof(uint8_t));
+			buf_s = sizeof(uint8_t);
+			r_buf = (uint8_t *)malloc(buf_s);
 			r_buf[0] = ctrl.getSpeed();
 
-			ret = send(client, r_buf, sizeof(uint8_t), MSG_EOR);
+			ret = send(client, r_buf, buf_s, MSG_EOR);
 			free(r_buf);
 			if (ret == -1) {
 				perror("GETSPEED Error responding client");
@@ -164,13 +166,28 @@ void treatData(uint8_t *data){
 		break;
 
 		case FUNC_GETANGLE:
-			r_buf = (uint8_t *)malloc(sizeof(int8_t));
+			buf_s = sizeof(int8_t);
+			r_buf = (uint8_t *)malloc(buf_s);
 			r_buf[0] = ctrl.getAngle();
 
-			ret = send(client, r_buf, sizeof(int8_t), MSG_EOR);
+			ret = send(client, r_buf, buf_s, MSG_EOR);
 			free(r_buf);
 			if (ret == -1) {
 				perror("GETANGLE Error responding client");
+			}
+		break;
+
+		case FUNC_CHKSPEED:
+			buf_s = sizeof(uint8_t) * 2;
+			r_buf = (uint8_t *)malloc(buf_s);
+			/* FIXME: CHKSPEED deve retornar a velocidade REAL identificada pelos sensores, e não o alvo */
+			r_buf[0] = motor_drv.getWheelSpeed(MOTOR_A);
+			r_buf[1] = motor_drv.getWheelSpeed(MOTOR_B);
+
+			ret = send(client, r_buf, buf_s, MSG_EOR);
+			free(r_buf);
+			if (ret == -1) {
+				perror("CHKSPEED Error responding client");
 			}
 		break;
 	}
