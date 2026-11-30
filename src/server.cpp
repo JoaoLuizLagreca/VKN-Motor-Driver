@@ -153,6 +153,7 @@ void treatData(uint8_t *data){
 			r_buf[0] = ctrl.getSpeed();
 
 			ret = send(client, r_buf, sizeof(uint8_t), MSG_EOR);
+			free(r_buf);
 			if (ret == -1) {
 				perror("GETSPEED Error responding client");
 			}
@@ -167,6 +168,7 @@ void treatData(uint8_t *data){
 			r_buf[0] = ctrl.getAngle();
 
 			ret = send(client, r_buf, sizeof(int8_t), MSG_EOR);
+			free(r_buf);
 			if (ret == -1) {
 				perror("GETANGLE Error responding client");
 			}
