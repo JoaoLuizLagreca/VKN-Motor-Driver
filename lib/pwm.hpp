@@ -12,18 +12,31 @@
 using namespace std;
 
 namespace motor {
+
+    class pwm_motor {
+    private:
+        uint8_t speed;
+        struct gpiod_line *ln;
+    public:
+        pwm_motor(struct gpiod_line *ln, char *line_name);
+        void free();
+        void setSpeed(uint8_t speed);
+        uint8_t getSpeed();
+        struct gpiod_line *getLine();
+    };
+
     class pwm {
     private:
-        struct gpiod_line *ln;
-        uint8_t speed;
+        pwm_motor &pwmd_a, &pwmd_b;
         std::unique_ptr<std::thread> thr;
         void run();
         bool running;
     public:
-        pwm(struct gpiod_line *ln, char *line_name);
+        explicit pwm(
+            motor::pwm_motor &pwm_a,
+            motor::pwm_motor &pwm_b
+        );
         void start();
         void kill();
-        void setSpeed(uint8_t speed);
-        uint8_t getSpeed();
     };
 }
