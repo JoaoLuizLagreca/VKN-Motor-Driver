@@ -80,10 +80,10 @@ namespace motor {
                 ln_1 = ln_a;
             }
 
-            init_pulse = speed_2 > 0 ? 1 : 0;
+            init_pulse = speed_2 > PWM_MIN_DUTY ? 1 : 0;
             gpiod_line_set_value(ln_2, init_pulse);
             gpiod_line_set_value(ln_1, init_pulse);
-            if (init_pulse == 0 || speed_2 >= 0xFF) {
+            if (init_pulse == 0 || speed_1 >= PWM_MAX_DUTY) {
                usleep(us_total);
             } else {
                 dtc_time_1 = (us_total * speed_1) / 0xFF;
