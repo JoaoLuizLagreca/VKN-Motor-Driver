@@ -69,15 +69,15 @@ namespace motor {
             speed_a = pwmd_a.getSpeed();
             speed_b = pwmd_b.getSpeed();
             if (speed_a >= speed_b) {
-                speed_1 = speed_b;
-                speed_2 = speed_a;
+                speed_1 = speed_b >= PWM_MIN_DUTY ? speed_b : 0x00;
+                speed_2 = speed_a <= PWM_MAX_DUTY ? speed_a : 0xFF;
                 ln_1 = ln_b;
                 ln_2 = ln_a;
             } else {
-                speed_2 = speed_b;
-                speed_1 = speed_a;
-                ln_2 = ln_b;
+                speed_1 = speed_a >= PWM_MIN_DUTY ? speed_a : 0x00;
+                speed_2 = speed_b <= PWM_MAX_DUTY ? speed_b : 0xFF;
                 ln_1 = ln_a;
+                ln_2 = ln_b;
             }
 
             init_pulse = speed_2 > PWM_MIN_DUTY ? 1 : 0;
