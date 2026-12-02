@@ -4,12 +4,17 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <thread>
+#include <sched.h>
 #include <gpiod.h>
 #include <string.h>
 #include <unistd.h>
 #include <memory>
 
 using namespace std;
+
+const struct sched_param sp = {
+    .sched_priority = 80
+};
 
 namespace motor {
     pwm::pwm(struct gpiod_line *ln, char *line_name) {
@@ -25,6 +30,8 @@ namespace motor {
     }
 
     void pwm::run() {
+
+        sched_setscheduler(0, SCHED_FIFO, &sp);
 
         useconds_t us_total = 1000000 / PWM_FREQ;
         useconds_t dtc_time;
