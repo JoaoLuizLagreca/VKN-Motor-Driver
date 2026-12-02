@@ -190,5 +190,39 @@ void treatData(uint8_t *data){
 				perror("CHKSPEED Error responding client");
 			}
 		break;
+
+		case FUNC_GETWSPED:
+			buf_s = sizeof(uint8_t) * 2;
+			r_buf = (uint8_t *)malloc(buf_s);
+			r_buf[0] = motor_drv.getWheelSpeed(MOTOR_A);
+			r_buf[1] = motor_drv.getWheelSpeed(MOTOR_B);
+
+			ret = send(client, r_buf, buf_s, MSG_EOR);
+			free(r_buf);
+			if (ret == -1) {
+				perror("GETWSPED Error responding client");
+			}
+		break;
+
+		case FUNC_SLWSPEED:
+			motor_drv.setWheelSpeed(MOTOR_A, data[1]);
+		break;
+
+		case FUNC_SRWSPEED:
+			motor_drv.setWheelSpeed(MOTOR_B, data[1]);
+		break;
+
+		case FUNC_GETWMODE:
+			buf_s = sizeof(uint8_t) * 2;
+			r_buf = (uint8_t *)malloc(buf_s);
+			r_buf[0] = motor_drv.getWheelMode(MOTOR_A);
+			r_buf[1] = motor_drv.getWheelMode(MOTOR_B);
+
+			ret = send(client, r_buf, buf_s, MSG_EOR);
+			free(r_buf);
+			if (ret == -1) {
+				perror("GETWMODE Error responding client");
+			}
+		break;
 	}
 }
