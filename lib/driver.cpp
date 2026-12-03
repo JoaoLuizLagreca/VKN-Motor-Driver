@@ -179,10 +179,10 @@ namespace motor {
 	uint8_t driver::getWheelSpeed(int motor_id) {
 		switch(motor_id) {
 			case MOTOR_A:
-				pwm_a->getSpeed();
+				return pwm_a->getSpeed();
 			break;
 			case MOTOR_B:
-				pwm_b->getSpeed();
+				return pwm_b->getSpeed();
 			break;
 			default:
 				throw std::runtime_error("Invalid motor");
