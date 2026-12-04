@@ -9,7 +9,7 @@ using namespace std;
 #define	GPIO_B     "gpiochip1"
 #define	GPIO_C     "gpiochip2"
 /* GPIO Chip B */
-#define LINE_ENAA  8
+#define LINE_ENAA  13
 #define LINE_ENAB  10
 #define NAME_ENAA  "Motor A Enable"
 #define NAME_ENAB  "Motor B Enable"
