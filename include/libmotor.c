@@ -1,3 +1,5 @@
+#pragma once
+
 #include "libmotor.h"
 #include "servermacros.h"
 #include <sys/socket.h>
