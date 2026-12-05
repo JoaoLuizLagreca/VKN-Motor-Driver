@@ -75,7 +75,7 @@ void motor_set_movement_mode(int *socket, uint8_t mode) {
 uint8_t motor_get_movement_mode(int *socket) {
 
     uint8_t ret;
-    struct motors_mode *mm = malloc(sizeof(struct motors_mode));
+    struct motors_mode *mm = malloc(sizeof *mm);
 
     motor_get_motors_mode(socket, mm);
     switch(mm->motor_a | (mm->motor_b << 8)) {
