@@ -1,13 +1,13 @@
 #pragma once
 
-#define PWM_FREQ 20000
+#define PWM_FREQ 15000
 #define PWM_MAX_DUTY 255
 #define PWM_MIN_DUTY 0
 
 #include <stdint.h>
 #include <gpiod.h>
 #include <thread>
-#include <memory>
+#include <memory.h>
 
 using namespace std;
 

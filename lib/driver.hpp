@@ -3,7 +3,7 @@
 #include <gpiod.h>
 #include <stdint.h>
 #include "pwm.hpp"
-#include <memory>
+#include <memory.h>
 
 #define MOTOR_A 0x00
 #define MOTOR_B 0x01
