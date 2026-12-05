@@ -1,16 +1,32 @@
 #include "libmotor.h"
 #include "servermacros.h"
 #include <sys/socket.h>
+#include <sys/un.h>
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "driver.hpp"
 
 /* Driver functions */
 int motor_get_driver_socket() {
+    struct sockaddr_un addr;
+
     int sock = socket(AF_UNIX, SOCK_SEQPACKET, 0);
     if(sock == -1) {
         perror("Error creating client socket");
+    }
+
+    memset(&addr, 0, sizeof(struct sockaddr_un));
+    addr.sun_family = AF_UNIX;
+    strcpy(addr.sun_path, SOCKET_NAME);
+
+    int ret = connect(sock, (const struct sockaddr *) &addr,
+                  sizeof(struct sockaddr_un));
+    if (ret == -1) {
+        perror("Error connecting to server socket");
+        close(sock);
+        return -1;
     }
 
     return sock;
