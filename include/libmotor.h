@@ -8,6 +8,9 @@
 #define MOTOR_MOVEMENT_MODE_CCKWISE      0x05 /* Turn counter-clockwise */
 #define MOTOR_MOVEMENT_MODE_CUSTOM       0x06 /* Motors mode have been individually changed, read-only */
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 struct motors_speed {
     uint8_t motor_a;
@@ -40,3 +43,7 @@ void    motor_set_motor_b_speed(int *socket, uint8_t speed);
 void    motor_get_motors_mode(int *socket, struct motors_mode *mm);
 void    motor_set_motor_a_mode(int *socket, uint8_t mode);
 void    motor_set_motor_b_mode(int *socket, uint8_t mode);
+
+#ifdef __cplusplus
+}
+#endif
