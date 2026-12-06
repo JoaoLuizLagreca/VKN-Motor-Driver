@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "driver.hpp"
+#include "drivermacros.h"
 
 /* Driver functions */
 int motor_get_driver_socket() {
