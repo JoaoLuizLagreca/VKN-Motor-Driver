@@ -1,0 +1,7 @@
+#define MOTOR_A 0x00
+#define MOTOR_B 0x01
+
+#define WHEEL_MODE_IDLE  0x00
+#define WHEEL_MODE_STOP  0x01
+#define WHEEL_MODE_FORW  0x02
+#define WHEEL_MODE_BACK  0x04
