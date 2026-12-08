@@ -1,8 +1,8 @@
-CCPP := g++
-CC := gcc
+CCPP ?= g++
+CC ?= gcc
 LIBS_DRV := -l gpiod
 LIBS_TOOLS := -I include/
-OUTPUT := build
+OUTPUT ?= build
 KDIR ?= ${PWD}/../labrador-linux-6/build32
 
 
