@@ -1,0 +1,1 @@
+obj-m := vkn_motor.o
