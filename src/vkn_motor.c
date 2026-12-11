@@ -6,66 +6,68 @@
 #include <linux/gpio/machine.h>
 #include <linux/platform_device.h>
 
+#define MOTORA_GRP_NAME     "motor_a"
 #define MOTORA_ENA_CHIP     "GPIOB"
 #define MOTORA_ENA_LINE     13
-#define MOTORA_ENA_NAME     "motor_a_ena"
 #define MOTORA_IN1_CHIP     "GPIOC"
 #define MOTORA_IN1_LINE     0
-#define MOTORA_IN1_NAME     "motor_a_in1"
 #define MOTORA_IN2_CHIP     "GPIOC"
 #define MOTORA_IN2_LINE     1
-#define MOTORA_IN2_NAME     "motor_a_in2"
 #define MOTORA_LEVEL        GPIO_ACTIVE_HIGH
 
+#define MOTORB_GRP_NAME     "motor_b"
 #define MOTORB_ENA_CHIP     "GPIOB"
 #define MOTORB_ENA_LINE     10
-#define MOTORB_ENA_NAME     "motor_b_ena"
 #define MOTORB_IN1_CHIP     "GPIOC"
 #define MOTORB_IN1_LINE     4
-#define MOTORB_IN1_NAME     "motor_b_in1"
 #define MOTORB_IN2_CHIP     "GPIOC"
 #define MOTORB_IN2_LINE     24
-#define MOTORB_IN2_NAME     "motor_b_in2"
 #define MOTORB_LEVEL        GPIO_ACTIVE_HIGH
 
 
 static struct gpiod_lookup_table motors_table = {
     .dev_id = "motors",
     .table = {
-        GPIO_LOOKUP(
+        GPIO_LOOKUP_IDX(
             MOTORA_ENA_CHIP,
             MOTORA_ENA_LINE,
-            MOTORA_ENA_NAME,
+            MOTORA_GRP_NAME,
+            0,
             MOTORA_LEVEL
         ),
-        GPIO_LOOKUP(
+        GPIO_LOOKUP_IDX(
             MOTORA_IN1_CHIP,
             MOTORA_IN1_LINE,
-            MOTORA_IN1_NAME,
+            MOTORA_GRP_NAME,
+            1,
             MOTORA_LEVEL
         ),
-        GPIO_LOOKUP(
+        GPIO_LOOKUP_IDX(
             MOTORA_IN2_CHIP,
             MOTORA_IN2_LINE,
-            MOTORA_IN2_NAME,
+            MOTORA_GRP_NAME,
+            2,
             MOTORA_LEVEL
         ),
-        GPIO_LOOKUP(
+        GPIO_LOOKUP_IDX(
             MOTORB_ENA_CHIP,
             MOTORB_ENA_LINE,
-            MOTORB_ENA_NAME,
+            MOTORB_GRP_NAME,
+            0,
             MOTORB_LEVEL
         ),
-        GPIO_LOOKUP(
+        GPIO_LOOKUP_IDX(
             MOTORB_IN1_CHIP,
             MOTORB_IN1_LINE,
-            MOTORB_IN1_NAME,
+            MOTORB_GRP_NAME,
+            1,
             MOTORB_LEVEL
         ),
-        GPIO_LOOKUP(
+        GPIO_LOOKUP_IDX(
             MOTORB_IN2_CHIP,
             MOTORB_IN2_LINE,
-            MOTORB_IN2_NAME,
+            MOTORB_GRP_NAME,
+            2,
             MOTORB_LEVEL
         ),
         {}
