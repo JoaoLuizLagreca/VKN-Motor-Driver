@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier:  GPL-2.0-or-later
 
 #include <linux/module.h>
 #include <linux/kernel.h>
@@ -112,5 +112,5 @@ module_platform_driver(vkn_motor_driver);
 
 MODULE_DESCRIPTION("VKN Motors Module");
 MODULE_AUTHOR("João Luiz Lagreca <joaoluizlagrecadasilva@gmail.com>");
-MODULE_LICENSE("Apache-2.0");
+MODULE_LICENSE("GPL v2");
 MODULE_VERSION("0.0.0");
