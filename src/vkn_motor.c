@@ -79,7 +79,7 @@ static struct gpiod_lookup_table motors_table = {
 struct gpio_desc *motora_ina, *motora_inb, *motora_en,
                  *motorb_ina, *motorb_inb, *motorb_en;
 
-static int show_gpio_init_error(struct platform_device *pdev, struct gpio_desc *gpio, const char *gpio_name) {
+static int show_gpio_request(struct platform_device *pdev, struct gpio_desc *gpio, const char *gpio_name) {
     int error = PTR_ERR_OR_ZERO(gpio);
     if (error) {
         dev_err(&pdev->dev,
@@ -111,7 +111,7 @@ static void free_all_gpios(void) {
     gpiod_remove_lookup_table(&motors_table);
 }
 
-static int check_gpios_init(struct platform_device *pdev) {
+static int check_gpios_request(struct platform_device *pdev) {
     int error, firsterror=0;
     struct gpio_test {
         struct gpio_desc *desc;
@@ -126,7 +126,7 @@ static int check_gpios_init(struct platform_device *pdev) {
     };
 
     for (int i=0; i<ARRAY_SIZE(gpios_to_check); i++){
-        error = show_gpio_init_error(pdev, gpios_to_check[i].desc,  gpios_to_check[i].name);
+        error = show_gpio_request(pdev, gpios_to_check[i].desc,  gpios_to_check[i].name);
         if((error && !firsterror) || error == -EPROBE_DEFER) {
             firsterror = error;
         }
@@ -146,7 +146,7 @@ static int vkn_motor_probe(struct platform_device *pdev) {
     motorb_en  = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 0, GPIOD_OUT_LOW);
     motorb_ina = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 1, GPIOD_OUT_LOW);
     motorb_inb = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 2, GPIOD_OUT_LOW);
-    error = check_gpios_init(pdev);
+    error = check_gpios_request(pdev);
     if(error) {
         free_all_gpios();
         return error;
