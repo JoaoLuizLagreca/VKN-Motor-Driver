@@ -79,7 +79,7 @@ static struct gpiod_lookup_table motors_table = {
 struct gpio_desc *motora_ina, *motora_inb, *motora_en,
                  *motorb_ina, *motorb_inb, *motorb_en;
 
-static int show_gpio_init_error(struct platform_device *pdev, struct gpio_desc *gpio, char *gpio_name) {
+static int show_gpio_init_error(struct platform_device *pdev, struct gpio_desc *gpio, const char *gpio_name) {
     int error = PTR_ERR_OR_ZERO(gpio);
     if (error) {
         dev_err(&pdev->dev,
@@ -112,21 +112,32 @@ static void free_all_gpios(void) {
 }
 
 static int check_gpios_init(struct platform_device *pdev) {
-    if(
-        show_gpio_init_error(pdev, motora_en,  "MOTORA_ENABLE")  |
-        show_gpio_init_error(pdev, motora_ina, "MOTORA_INPUT1") |
-        show_gpio_init_error(pdev, motora_inb, "MOTORA_INPUT2") |
-        show_gpio_init_error(pdev, motorb_en,  "MOTORB_ENABLE")  |
-        show_gpio_init_error(pdev, motorb_ina, "MOTORB_INPUT1") |
-        show_gpio_init_error(pdev, motorb_inb, "MOTORB_INPUT2")
-    ) {
-        return 1;
+    int error, firsterror=0;
+    struct gpio_test {
+        struct gpio_desc *desc;
+        const char *name;
+    } gpios_to_check[] = {
+        {motora_en,  "MOTORA_ENABLE"},
+        {motora_ina, "MOTORA_INPUT1"},
+        {motora_inb, "MOTORA_INPUT2"},
+        {motorb_en,  "MOTORB_ENABLE"},
+        {motorb_ina, "MOTORB_INPUT1"},
+        {motorb_inb, "MOTORB_INPUT2"}
+    };
+
+    for (int i=0; i<ARRAY_SIZE(gpios_to_check); i++){
+        error = show_gpio_init_error(pdev, gpios_to_check[i].desc,  gpios_to_check[i].name);
+        if((error && !firsterror) || error == -EPROBE_DEFER) {
+            firsterror = error;
+        }
     }
 
-    return 0;
+    return firsterror;
 }
 
 static int vkn_motor_probe(struct platform_device *pdev) {
+    int error;
+
     gpiod_add_lookup_table(&motors_table);
 
     motora_en  = gpiod_get_index(&pdev->dev, MOTORA_GRP_NAME, 0, GPIOD_OUT_LOW);
@@ -135,9 +146,10 @@ static int vkn_motor_probe(struct platform_device *pdev) {
     motorb_en  = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 0, GPIOD_OUT_LOW);
     motorb_ina = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 1, GPIOD_OUT_LOW);
     motorb_inb = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 2, GPIOD_OUT_LOW);
-    if(check_gpios_init(pdev)) {
+    error = check_gpios_init(pdev);
+    if(error) {
         free_all_gpios();
-        return 1;
+        return error;
     }
 
     return 0;
