@@ -123,6 +123,12 @@ static int vkn_motor_probe(struct platform_device *pdev) {
 }
 
 static int vkn_motor_remove(struct platform_device *pdev) {
+    gpiod_put(motora_en);
+    gpiod_put(motora_ina);
+    gpiod_put(motora_inb);
+    gpiod_put(motorb_en);
+    gpiod_put(motorb_ina);
+    gpiod_put(motorb_inb);
     gpiod_remove_lookup_table(&motors_table);
 
     return 0;
