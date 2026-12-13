@@ -32,7 +32,7 @@
 
 
 static struct gpiod_lookup_table motors_table = {
-    .dev_id = "motors",
+    .dev_id = KBUILD_MODNAME,
     .table = {
         GPIO_LOOKUP_IDX(
             MOTORA_ENA_CHIP,
@@ -174,7 +174,31 @@ struct platform_driver vkn_motor_driver = {
     }
 };
 
-module_platform_driver(vkn_motor_driver);
+static struct platform_device *motors_pdev;
+
+static int __init vkn_motor_init(void) {
+    int ret;
+
+    ret = platform_driver_register(&vkn_motor_driver);
+    if (ret)
+        return ret;
+
+    motors_pdev = platform_device_register_simple(KBUILD_MODNAME, -1, NULL, 0);
+    if (IS_ERR(motors_pdev)) {
+        platform_driver_unregister(&vkn_motor_driver);
+        return PTR_ERR(motors_pdev);
+    }
+
+    return 0;
+}
+
+static void __exit vkn_motor_exit(void) {
+    platform_device_unregister(motors_pdev);
+    platform_driver_unregister(&vkn_motor_driver);
+}
+
+module_init(vkn_motor_init);
+module_exit(vkn_motor_exit);
 
 MODULE_DESCRIPTION("VKN Motors Module");
 MODULE_AUTHOR("João Luiz Lagreca <joaoluizlagrecadasilva@gmail.com>");
