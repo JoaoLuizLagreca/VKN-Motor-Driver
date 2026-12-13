@@ -89,7 +89,7 @@ static int show_gpio_init_error(struct platform_device *pdev, struct gpio_desc *
         dev_err(&pdev->dev,
                 "failed to request GPIO %s: %d\n",
                 gpio_name, error);
-        return 1;
+        return error;
     }
 
     error = 0;
@@ -105,6 +105,11 @@ static int show_gpio_init_error(struct platform_device *pdev, struct gpio_desc *
         break;
     }
 
+    if (error) {
+        dev_err(&pdev->dev,
+                "failed to set GPIO %s direction to %d: %d\n",
+                gpio_name, direction, error);
+    }
     return error;
 }
 
