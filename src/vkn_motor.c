@@ -108,6 +108,27 @@ static int show_gpio_init_error(struct platform_device *pdev, struct gpio_desc *
     return error;
 }
 
+static void free_gpio(struct gpio_desc *gpio, int default_value) {
+    int error = PTR_ERR_OR_ZERO(gpio);
+    if(!error) {
+        if(gpiod_get_direction(gpio) == 0) {
+            gpiod_set_value(gpio, default_value);
+        }
+        gpiod_put(gpio);
+    }
+}
+
+static void free_all_gpios(void) {
+    free_gpio(motora_en, 0);
+    free_gpio(motora_ina, 0);
+    free_gpio(motora_inb, 0);
+    free_gpio(motorb_en, 0);
+    free_gpio(motorb_ina, 0);
+    free_gpio(motorb_inb, 0);
+
+    gpiod_remove_lookup_table(&motors_table);
+}
+
 static int check_gpios_init(struct platform_device *pdev) {
     if(
         show_gpio_init_error(pdev, motora_en,  "MOTORA_ENABLE", GPIO_DIR_OUT_LOW)  |
@@ -133,27 +154,15 @@ static int vkn_motor_probe(struct platform_device *pdev) {
     motorb_ina = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 1, GPIOD_OUT_LOW);
     motorb_inb = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 2, GPIOD_OUT_LOW);
     if(check_gpios_init(pdev)) {
-       return 1;
+        free_all_gpios();
+        return 1;
     }
 
     return 0;
 }
 
 static int vkn_motor_remove(struct platform_device *pdev) {
-    gpiod_set_value(motora_en, 0);
-    gpiod_set_value(motorb_en, 0);
-    gpiod_set_value(motora_ina, 0);
-    gpiod_set_value(motora_inb, 0);
-    gpiod_set_value(motorb_ina, 0);
-    gpiod_set_value(motorb_inb, 0);
-
-    gpiod_put(motora_en);
-    gpiod_put(motora_ina);
-    gpiod_put(motora_inb);
-    gpiod_put(motorb_en);
-    gpiod_put(motorb_ina);
-    gpiod_put(motorb_inb);
-    gpiod_remove_lookup_table(&motors_table);
+    free_all_gpios();
 
     return 0;
 }
