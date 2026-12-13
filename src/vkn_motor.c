@@ -1,10 +1,12 @@
 // SPDX-License-Identifier:  GPL-2.0-or-later
 
+#include <linux/err.h>
 #include <linux/module.h>
 #include <linux/kernel.h>
 #include <linux/init.h>
 #include <linux/gpio/machine.h>
 #include <linux/platform_device.h>
+#include <linux/gpio/consumer.h>
 
 #define MOTORA_GRP_NAME     "motor_a"
 #define MOTORA_ENA_CHIP     "GPIOB"
@@ -74,9 +76,48 @@ static struct gpiod_lookup_table motors_table = {
     },
 };
 
+struct gpio_desc *motora_ina, *motora_inb, *motora_en,
+                 *motorb_ina, *motorb_inb, *motorb_en;
+
+static int show_gpio_init_error(struct platform_device *pdev, struct gpio_desc *gpio, char *gpio_name) {
+    int error = PTR_ERR_OR_ZERO(gpio);
+    if (error) {
+        dev_err(&pdev->dev,
+                "failed to request GPIO %s: %d\n",
+                gpio_name, error);
+        return 1;
+    }
+
+    return 0;
+}
+
+static int check_gpios_init(struct platform_device *pdev) {
+    if(
+        show_gpio_init_error(pdev, motora_en,  "MOTORA_ENABLE")  |
+        show_gpio_init_error(pdev, motora_ina, "MOTORA_INPUT1") |
+        show_gpio_init_error(pdev, motora_inb, "MOTORA_INPUT2") |
+        show_gpio_init_error(pdev, motorb_en,  "MOTORB_ENABLE")  |
+        show_gpio_init_error(pdev, motorb_ina, "MOTORB_INPUT1") |
+        show_gpio_init_error(pdev, motorb_inb, "MOTORB_INPUT2")
+    ) {
+        return 1;
+    }
+
+    return 0;
+}
 
 static int vkn_motor_probe(struct platform_device *pdev) {
     gpiod_add_lookup_table(&motors_table);
+
+    motora_en  = gpiod_get_index(&pdev->dev, MOTORA_GRP_NAME, 0, GPIOD_OUT_LOW);
+    motora_ina = gpiod_get_index(&pdev->dev, MOTORA_GRP_NAME, 1, GPIOD_OUT_LOW);
+    motora_inb = gpiod_get_index(&pdev->dev, MOTORA_GRP_NAME, 2, GPIOD_OUT_LOW);
+    motorb_en  = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 0, GPIOD_OUT_LOW);
+    motorb_ina = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 1, GPIOD_OUT_LOW);
+    motorb_inb = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 2, GPIOD_OUT_LOW);
+    if(check_gpios_init(pdev)) {
+       return 1;
+    }
 
     return 0;
 }
