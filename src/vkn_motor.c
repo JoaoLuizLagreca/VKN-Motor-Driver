@@ -162,14 +162,17 @@ static int vkn_motor_remove(struct platform_device *pdev) {
 }
 
 static void vkn_motor_shutdown(struct platform_device *pdev) {
+    /* TODO: Desligar motores */
     return;
 }
 
 static int vkn_motor_suspend(struct platform_device *pdev, pm_message_t state) {
+    /* TODO: Salvar estado e desligar motores */
     return 0;
 }
 
 static int vkn_motor_resume(struct platform_device *pdev) {
+    /* TODO: Restaurar estado dos motores */
     return 0;
 }
 
