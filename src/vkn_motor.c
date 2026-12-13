@@ -26,10 +26,6 @@
 #define MOTORB_IN2_LINE     24
 #define MOTORB_LEVEL        GPIO_ACTIVE_HIGH
 
-#define GPIO_DIR_IN         0x00
-#define GPIO_DIR_OUT_LOW    0x01
-#define GPIO_DIR_OUT_HIGH   0x02
-
 
 static struct gpiod_lookup_table motors_table = {
     .dev_id = KBUILD_MODNAME,
@@ -83,33 +79,14 @@ static struct gpiod_lookup_table motors_table = {
 struct gpio_desc *motora_ina, *motora_inb, *motora_en,
                  *motorb_ina, *motorb_inb, *motorb_en;
 
-static int show_gpio_init_error(struct platform_device *pdev, struct gpio_desc *gpio, char *gpio_name, int direction) {
+static int show_gpio_init_error(struct platform_device *pdev, struct gpio_desc *gpio, char *gpio_name) {
     int error = PTR_ERR_OR_ZERO(gpio);
     if (error) {
         dev_err(&pdev->dev,
                 "failed to request GPIO %s: %d\n",
                 gpio_name, error);
-        return error;
     }
 
-    error = 0;
-    switch(direction){
-        case GPIO_DIR_IN:
-            error = gpiod_direction_input(gpio);
-        break;
-        case GPIO_DIR_OUT_LOW:
-            error = gpiod_direction_output(gpio, 0);
-        break;
-        case GPIO_DIR_OUT_HIGH:
-            error = gpiod_direction_output(gpio, 1);
-        break;
-    }
-
-    if (error) {
-        dev_err(&pdev->dev,
-                "failed to set GPIO %s direction to %d: %d\n",
-                gpio_name, direction, error);
-    }
     return error;
 }
 
@@ -136,12 +113,12 @@ static void free_all_gpios(void) {
 
 static int check_gpios_init(struct platform_device *pdev) {
     if(
-        show_gpio_init_error(pdev, motora_en,  "MOTORA_ENABLE", GPIO_DIR_OUT_LOW)  |
-        show_gpio_init_error(pdev, motora_ina, "MOTORA_INPUT1", GPIO_DIR_OUT_LOW) |
-        show_gpio_init_error(pdev, motora_inb, "MOTORA_INPUT2", GPIO_DIR_OUT_LOW) |
-        show_gpio_init_error(pdev, motorb_en,  "MOTORB_ENABLE", GPIO_DIR_OUT_LOW)  |
-        show_gpio_init_error(pdev, motorb_ina, "MOTORB_INPUT1", GPIO_DIR_OUT_LOW) |
-        show_gpio_init_error(pdev, motorb_inb, "MOTORB_INPUT2", GPIO_DIR_OUT_LOW)
+        show_gpio_init_error(pdev, motora_en,  "MOTORA_ENABLE")  |
+        show_gpio_init_error(pdev, motora_ina, "MOTORA_INPUT1") |
+        show_gpio_init_error(pdev, motora_inb, "MOTORA_INPUT2") |
+        show_gpio_init_error(pdev, motorb_en,  "MOTORB_ENABLE")  |
+        show_gpio_init_error(pdev, motorb_ina, "MOTORB_INPUT1") |
+        show_gpio_init_error(pdev, motorb_inb, "MOTORB_INPUT2")
     ) {
         return 1;
     }
