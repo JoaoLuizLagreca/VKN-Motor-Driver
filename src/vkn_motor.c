@@ -174,12 +174,13 @@ static int vkn_motor_probe(struct platform_device *pdev) {
     int error;
 
     vkn_motors_class = class_create(THIS_MODULE, KBUILD_MODNAME);
-    if(IS_ERR(vkn_motors_class))
+    if(IS_ERR(vkn_motors_class)) {
         error = PTR_ERR(vkn_motors_class);
         dev_err(&pdev->dev,
                 "failed to create device class: %d\n",
                 error);
         return error;
+    }
 
     gpiod_add_lookup_table(&motors_table);
 
