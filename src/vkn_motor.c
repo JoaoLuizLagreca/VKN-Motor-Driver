@@ -7,6 +7,9 @@
 #include <linux/gpio/machine.h>
 #include <linux/platform_device.h>
 #include <linux/gpio/consumer.h>
+#include <linux/sysfs.h>
+#include <linux/device.h>
+#include <linux/kdev_t.h>
 
 #define MOTORA_GRP_NAME     "motor_a"
 #define MOTORA_ENA_CHIP     "GPIOB"
@@ -76,6 +79,30 @@ static struct gpiod_lookup_table motors_table = {
     },
 };
 
+static const char *motor_names[2] = {MOTORA_GRP_NAME, MOTORB_GRP_NAME};
+
+#define SYSFS_SHOW_FUNC(_name) \
+    ssize_t _name##_show(struct device *dev, struct device_attribute *attr, char *buf)
+#define SYSFS_STORE_FUNC(_name) \
+    ssize_t _name##_store(struct device *dev, struct device_attribute *attr, const char *buf, size_t count)
+
+static SYSFS_SHOW_FUNC(speed);
+static SYSFS_STORE_FUNC(speed);
+static DEVICE_ATTR_RW(speed);
+static SYSFS_SHOW_FUNC(mode);
+static SYSFS_STORE_FUNC(mode);
+static DEVICE_ATTR_RW(mode);
+
+static struct attribute *vkn_motors_attrs[] = {
+    &dev_attr_speed.attr,
+    &dev_attr_mode.attr,
+    NULL,
+};
+ATTRIBUTE_GROUPS(vkn_motors);
+
+static struct class  *vkn_motors_class;
+static struct device *vkn_motors_dev[2];
+
 struct gpio_desc *motora_ina, *motora_inb, *motora_en,
                  *motorb_ina, *motorb_inb, *motorb_en;
 
@@ -109,6 +136,14 @@ static void free_all_gpios(void) {
     free_gpio(motorb_inb, 0);
 
     gpiod_remove_lookup_table(&motors_table);
+
+    for (int i = 0; i < 2; i++) {
+        if (vkn_motors_dev[i] != NULL && !IS_ERR(vkn_motors_dev[i])) {
+            device_destroy(vkn_motors_class, MKDEV(0, i));
+        }
+    }
+
+    class_destroy(vkn_motors_class);
 }
 
 static int check_gpios_request(struct platform_device *pdev) {
@@ -138,6 +173,10 @@ static int check_gpios_request(struct platform_device *pdev) {
 static int vkn_motor_probe(struct platform_device *pdev) {
     int error;
 
+    vkn_motors_class = class_create(THIS_MODULE, KBUILD_MODNAME);
+    if(IS_ERR(vkn_motors_class))
+        return PTR_ERR(vkn_motors_class);
+
     gpiod_add_lookup_table(&motors_table);
 
     motora_en  = gpiod_get_index(&pdev->dev, MOTORA_GRP_NAME, 0, GPIOD_OUT_LOW);
@@ -152,7 +191,24 @@ static int vkn_motor_probe(struct platform_device *pdev) {
         return error;
     }
 
-    return 0;
+    error = 0;
+    for (int i = 0; i < 2; i++) {
+        vkn_motors_dev[i] = device_create_with_groups(
+            vkn_motors_class, NULL, MKDEV(0, i),
+            NULL, vkn_motors_groups, motor_names[i]
+        );
+        if (IS_ERR(vkn_motors_dev[i])) {
+            error = PTR_ERR(vkn_motors_dev[i]);
+            dev_err(&pdev->dev,
+                    "failed to create sysfs device for %s: %d\n",
+                    motor_names[i], error);
+        }
+    }
+    if(error){
+        free_all_gpios();
+    }
+
+    return error;
 }
 
 static int vkn_motor_remove(struct platform_device *pdev) {
@@ -209,6 +265,23 @@ static void __exit vkn_motor_exit(void) {
     platform_device_unregister(motors_pdev);
     platform_driver_unregister(&vkn_motor_driver);
 }
+
+static SYSFS_SHOW_FUNC(speed) {
+    return 0;
+}
+
+static SYSFS_STORE_FUNC(speed) {
+    return 0;
+}
+
+static SYSFS_SHOW_FUNC(mode) {
+    return 0;
+}
+
+static SYSFS_STORE_FUNC(mode) {
+    return 0;
+}
+
 
 module_init(vkn_motor_init);
 module_exit(vkn_motor_exit);
