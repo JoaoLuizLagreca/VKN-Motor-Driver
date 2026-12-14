@@ -1,1 +1,2 @@
 obj-m := vkn_motor.o
+ccflags-y += -I$(src)/../lib
