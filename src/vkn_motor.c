@@ -245,7 +245,7 @@ static int vkn_motor_remove(struct platform_device *pdev) {
 }
 
 static void vkn_motor_shutdown(struct platform_device *pdev) {
-    update_motors(&pdev->dev);
+    free_all_gpios();
     return;
 }
 
