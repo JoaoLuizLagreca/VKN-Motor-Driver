@@ -106,7 +106,7 @@ static struct device *vkn_motors_dev[2];
 struct gpio_desc *motora_ina, *motora_inb, *motora_en,
                  *motorb_ina, *motorb_inb, *motorb_en;
 
-static int show_gpio_request(struct platform_device *pdev, struct gpio_desc *gpio, const char *gpio_name) {
+static int show_gpio_request_error(struct platform_device *pdev, struct gpio_desc *gpio, const char *gpio_name) {
     int error = PTR_ERR_OR_ZERO(gpio);
     if (error) {
         dev_err(&pdev->dev,
@@ -161,7 +161,7 @@ static int check_gpios_request(struct platform_device *pdev) {
     };
 
     for (int i=0; i<ARRAY_SIZE(gpios_to_check); i++){
-        error = show_gpio_request(pdev, gpios_to_check[i].desc,  gpios_to_check[i].name);
+        error = show_gpio_request_error(pdev, gpios_to_check[i].desc,  gpios_to_check[i].name);
         if((error && !firsterror) || error == -EPROBE_DEFER) {
             firsterror = error;
         }
