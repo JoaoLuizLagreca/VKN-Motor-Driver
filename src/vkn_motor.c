@@ -245,17 +245,23 @@ static int vkn_motor_remove(struct platform_device *pdev) {
 }
 
 static void vkn_motor_shutdown(struct platform_device *pdev) {
-    /* TODO: Desligar motores */
+    update_motors(&pdev->dev);
     return;
 }
 
 static int vkn_motor_suspend(struct platform_device *pdev, pm_message_t state) {
-    /* TODO: Salvar estado e desligar motores */
+    gpiod_set_value(motora_en, 0);
+    gpiod_set_value(motora_ina, 0);
+    gpiod_set_value(motora_inb, 0);
+    gpiod_set_value(motorb_en, 0);
+    gpiod_set_value(motorb_ina, 0);
+    gpiod_set_value(motorb_inb, 0);
+
     return 0;
 }
 
 static int vkn_motor_resume(struct platform_device *pdev) {
-    /* TODO: Restaurar estado dos motores */
+    update_motors(&pdev->dev);
     return 0;
 }
 
