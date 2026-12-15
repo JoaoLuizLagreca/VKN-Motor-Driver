@@ -476,7 +476,7 @@ static void start_pwm_timers() {
     for (int i=0; i<2; i++) {
         struct motor_pwm *pwm = &motors_data[i].pwm;
         hrtimer_start(&pwm->timer,
-                      ns_to_ktime(pwm->level ? pwm->duty : pwm->off),
+                      ns_to_ktime(1),
                       HRTIMER_MODE_REL);
     }
 }
