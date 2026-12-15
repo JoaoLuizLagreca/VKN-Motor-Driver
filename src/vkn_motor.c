@@ -114,6 +114,7 @@ static struct motor_data {
     u8 mode;
     u8 speed;
     struct mutex lock;
+    spinlock_t slock_m, slock_s;
 } motors_data[2];
 
 static void update_motors(struct device *dev);
@@ -312,12 +313,15 @@ static SYSFS_STORE_FUNC(speed) {
 
     u8 val;
     int ret;
+    unsigned long sflag;
 
     ret = kstrtou8(buf, 10, &val);
     if (ret)
         return ret;
 
+    spin_lock_irqsave(&data->slock_s, sflag);
     data->speed = val;
+    spin_unlock_irqrestore(&data->slock_s, sflag);
 
     return count;
 }
@@ -338,9 +342,11 @@ static SYSFS_STORE_FUNC(mode) {
     if (ret)
         return ret;
 
+    spin_lock(&data->slock_m);
     data->mode = val;
 
     update_motor(dev, data);
+    spin_unlock(&data->slock_m);
 
     return count;
 }
