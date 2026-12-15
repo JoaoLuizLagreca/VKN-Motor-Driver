@@ -12,6 +12,11 @@
 #include <linux/kdev_t.h>
 #include <linux/types.h>
 #include "drivermacros.h"
+#include <linux/hrtimer.h>
+
+#define PWM_FREQ 5000
+#define PWM_MAX_DUTY 255
+#define PWM_MIN_DUTY 0
 
 #define MOTORA_GRP_NAME     "motor_a"
 #define MOTORA_ENA_CHIP     "GPIOB"
@@ -109,8 +114,16 @@ struct motor_gpios {
     struct gpio_desc *input_a, *input_b, *enable;
 };
 
+struct motor_pwm {
+    struct hrtimer timer;
+    u8 level;
+    u32 duty, off;
+    spinlock_t slock;
+};
+
 static struct motor_data {
     struct motor_gpios gpios;
+    struct motor_pwm pwm;
     u8 mode;
     u8 speed;
     struct mutex lock;
@@ -119,6 +132,10 @@ static struct motor_data {
 
 static void update_motors(struct device *dev);
 static void update_motor(struct device *dev, struct motor_data *m_data);
+static void update_timer(struct motor_data *m_data);
+static enum hrtimer_restart pwm_timer(struct hrtimer *timer);
+static void start_pwm_timers(void);
+static void stop_pwm_timers(void);
 
 static int show_gpio_request_error(struct platform_device *pdev, struct gpio_desc *gpio, const char *gpio_name) {
     int error = PTR_ERR_OR_ZERO(gpio);
@@ -216,6 +233,8 @@ static int vkn_motor_probe(struct platform_device *pdev) {
         mutex_init(&motors_data[i].lock);
         motors_data[i].speed = 0xFF;
         motors_data[i].mode  = WHEEL_MODE_IDLE;
+        hrtimer_init(&motors_data[i].pwm.timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+        motors_data[i].pwm.timer.function = pwm_timer;
     }
 
     error = 0;
@@ -230,31 +249,33 @@ static int vkn_motor_probe(struct platform_device *pdev) {
                     "failed to create sysfs device for %s: %d\n",
                     motor_names[i], error);
         }
+        update_timer(&motors_data[i]);
     }
     if(error){
         free_all_gpios();
     }
 
     update_motors(&pdev->dev);
-    /* TODO: Gerenciar enables pelo PWM */
-    gpiod_set_value(motors_data[MOTOR_A].gpios.enable, 1);
-    gpiod_set_value(motors_data[MOTOR_B].gpios.enable, 1);
+    start_pwm_timers();
 
     return error;
 }
 
 static int vkn_motor_remove(struct platform_device *pdev) {
     free_all_gpios();
+    stop_pwm_timers();
 
     return 0;
 }
 
 static void vkn_motor_shutdown(struct platform_device *pdev) {
     free_all_gpios();
+    stop_pwm_timers();
     return;
 }
 
 static int vkn_motor_suspend(struct platform_device *pdev, pm_message_t state) {
+    stop_pwm_timers();
     for (int i=0; i<2; i++) {
         gpiod_set_value(motors_data[i].gpios.enable, 0);
         gpiod_set_value(motors_data[i].gpios.input_a, 0);
@@ -264,6 +285,7 @@ static int vkn_motor_suspend(struct platform_device *pdev, pm_message_t state) {
 }
 
 static int vkn_motor_resume(struct platform_device *pdev) {
+    start_pwm_timers();
     update_motors(&pdev->dev);
     return 0;
 }
@@ -323,6 +345,8 @@ static SYSFS_STORE_FUNC(speed) {
     data->speed = val;
     spin_unlock_irqrestore(&data->slock_s, sflag);
 
+    update_timer(data);
+
     return count;
 }
 
@@ -378,6 +402,88 @@ static void update_motor(struct device *dev, struct motor_data *m_data) {
 static void update_motors(struct device *dev) {
     for (int i=0; i<2; i++) {
         update_motor(dev, &motors_data[i]);
+    }
+}
+
+static void update_timer(struct motor_data *m_data) {
+    u8 speed = m_data->speed;
+    u32 ns_total = 1000000000ULL / PWM_FREQ;
+    u32 ns_duty, ns_off;
+    u8 level;
+    unsigned long flag;
+
+    if(speed <= PWM_MIN_DUTY) {
+        ns_duty = 0;
+        ns_off = ns_total;
+        level = 0;
+    } else if (speed >= PWM_MAX_DUTY) {
+        ns_duty = ns_total;
+        ns_off = 0;
+        level = 1;
+    } else {
+        ns_duty = (ns_total * speed) / 0xFF;
+        ns_off = ns_total - ns_duty;
+        level = ns_duty > 0 ? 1 : 0;
+    }
+
+    spin_lock_irqsave(&m_data->pwm.slock, flag);
+    m_data->pwm.duty = ns_duty;
+    m_data -> pwm.off = ns_off;
+    m_data -> pwm.level = level;
+    spin_unlock_irqrestore(&m_data->pwm.slock, flag);
+}
+
+static enum hrtimer_restart pwm_timer(struct hrtimer *timer) {
+    struct motor_pwm *pwm_d = container_of(timer, struct motor_pwm, timer);
+    struct motor_data *motor_d = container_of(pwm_d, struct motor_data, pwm);
+    struct motor_gpios *gpios_d = &motor_d->gpios;
+
+    u32 ns_next, ns_nextcalc, ns_start, ns_final;
+    unsigned long flag;
+
+    ns_start = ktime_get_ns();
+
+    spin_lock_irqsave(&pwm_d->slock, flag);
+
+    if(pwm_d->level) {
+        gpiod_set_value(gpios_d->enable, 1);
+        if(pwm_d->off > 0){
+            ns_next = pwm_d->duty;
+            pwm_d->level = 0;
+        } else {
+            ns_next = pwm_d->off;
+        }
+    }else {
+        gpiod_set_value(gpios_d->enable, 0);
+        if(pwm_d->duty > 0){
+            ns_next = pwm_d->off;
+            pwm_d->level = 1;
+        } else {
+            ns_next = pwm_d->duty;
+        }
+    }
+
+    spin_unlock_irqrestore(&pwm_d->slock, flag);
+    ns_final = ktime_get_ns();
+    ns_nextcalc = ns_final - ns_start;
+
+    hrtimer_forward_now(timer, ns_to_ktime(ns_nextcalc >= ns_next ? 0 : ns_next - ns_nextcalc));
+    return HRTIMER_RESTART;
+
+}
+
+static void start_pwm_timers() {
+    for (int i=0; i<2; i++) {
+        struct motor_pwm *pwm = &motors_data[i].pwm;
+        hrtimer_start(&pwm->timer,
+                      ns_to_ktime(pwm->level ? pwm->duty : pwm->off),
+                      HRTIMER_MODE_REL);
+    }
+}
+
+static void stop_pwm_timers() {
+    for (int i=0; i<2; i++) {
+        hrtimer_cancel(&motors_data[i].pwm.timer);
     }
 }
 
