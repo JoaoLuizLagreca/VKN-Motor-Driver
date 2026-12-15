@@ -343,9 +343,8 @@ static SYSFS_STORE_FUNC(speed) {
 
     spin_lock_irqsave(&data->slock_s, sflag);
     data->speed = val;
-    spin_unlock_irqrestore(&data->slock_s, sflag);
-
     update_timer(data);
+    spin_unlock_irqrestore(&data->slock_s, sflag);
 
     return count;
 }
