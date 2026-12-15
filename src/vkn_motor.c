@@ -467,7 +467,7 @@ static enum hrtimer_restart pwm_timer(struct hrtimer *timer) {
     ns_final = ktime_get_ns();
     ns_nextcalc = ns_final - ns_start;
 
-    hrtimer_forward_now(timer, ns_to_ktime(ns_nextcalc >= ns_next ? 0 : ns_next - ns_nextcalc));
+    hrtimer_forward_now(timer, ns_to_ktime(ns_nextcalc >= ns_next ? 100 : ns_next - ns_nextcalc));
     return HRTIMER_RESTART;
 
 }
