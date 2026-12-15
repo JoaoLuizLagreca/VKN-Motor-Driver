@@ -161,6 +161,8 @@ static void free_gpio(struct gpio_desc *gpio, int default_value) {
 static void free_all_gpios(void) {
     int i;
 
+    stop_pwm_timers();
+
     for(i=0;i<2; i++) {
         free_gpio(motors_data[i].gpios.enable, 0);
         free_gpio(motors_data[i].gpios.input_a, 0);
@@ -263,14 +265,12 @@ static int vkn_motor_probe(struct platform_device *pdev) {
 
 static int vkn_motor_remove(struct platform_device *pdev) {
     free_all_gpios();
-    stop_pwm_timers();
 
     return 0;
 }
 
 static void vkn_motor_shutdown(struct platform_device *pdev) {
     free_all_gpios();
-    stop_pwm_timers();
     return;
 }
 
