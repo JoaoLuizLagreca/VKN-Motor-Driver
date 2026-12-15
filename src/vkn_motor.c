@@ -116,7 +116,7 @@ struct motor_gpios {
 
 struct motor_pwm {
     struct hrtimer timer;
-    u8 level;
+    u8 level, boost;
     u32 duty, off;
     spinlock_t slock;
 };
@@ -390,10 +390,16 @@ static void update_motor(struct device *dev, struct motor_data *m_data) {
         case WHEEL_MODE_FORW:
             gpiod_set_value(m_in1, 1);
             gpiod_set_value(m_in2, 0);
+            spin_lock(&m_data->pwm.slock);
+            m_data->pwm.boost = 1;
+            spin_unlock(&m_data->pwm.slock);
         break;
         case WHEEL_MODE_BACK:
             gpiod_set_value(m_in1, 0);
             gpiod_set_value(m_in2, 1);
+            spin_lock(&m_data->pwm.slock);
+            m_data->pwm.boost = 1;
+            spin_unlock(&m_data->pwm.slock);
         break;
     }
 }
@@ -408,7 +414,7 @@ static void update_timer(struct motor_data *m_data) {
     u8 speed = m_data->speed;
     u32 ns_total = 1000000000ULL / PWM_FREQ;
     u32 ns_duty, ns_off;
-    u8 level;
+    u8 level, boost=0;
     unsigned long flag;
 
     if(speed <= PWM_MIN_DUTY) {
@@ -423,12 +429,14 @@ static void update_timer(struct motor_data *m_data) {
         ns_duty = (ns_total * speed) / 0xFF;
         ns_off = ns_total - ns_duty;
         level = ns_duty > 0 ? 1 : 0;
+        boost = 1;
     }
 
     spin_lock_irqsave(&m_data->pwm.slock, flag);
     m_data->pwm.duty = ns_duty;
     m_data -> pwm.off = ns_off;
     m_data -> pwm.level = level;
+    m_data->pwm.boost = boost;
     spin_unlock_irqrestore(&m_data->pwm.slock, flag);
 }
 
@@ -444,21 +452,27 @@ static enum hrtimer_restart pwm_timer(struct hrtimer *timer) {
 
     spin_lock_irqsave(&pwm_d->slock, flag);
 
-    if(pwm_d->level) {
+    if(pwm_d->boost) {
         gpiod_set_value(gpios_d->enable, 1);
-        if(pwm_d->off > 0){
-            ns_next = pwm_d->duty;
-            pwm_d->level = 0;
-        } else {
-            ns_next = pwm_d->off;
-        }
+        ns_next = 1000000000ULL / (PWM_FREQ / 2);
+        pwm_d->boost = 0;
     }else {
-        gpiod_set_value(gpios_d->enable, 0);
-        if(pwm_d->duty > 0){
-            ns_next = pwm_d->off;
-            pwm_d->level = 1;
-        } else {
-            ns_next = pwm_d->duty;
+        if(pwm_d->level) {
+            gpiod_set_value(gpios_d->enable, 1);
+            if(pwm_d->off > 0){
+                ns_next = pwm_d->duty;
+                pwm_d->level = 0;
+            } else {
+                ns_next = pwm_d->off;
+            }
+        }else {
+            gpiod_set_value(gpios_d->enable, 0);
+            if(pwm_d->duty > 0){
+                ns_next = pwm_d->off;
+                pwm_d->level = 1;
+            } else {
+                ns_next = pwm_d->duty;
+            }
         }
     }
 
