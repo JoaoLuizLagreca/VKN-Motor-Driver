@@ -95,8 +95,6 @@ static SYSFS_SHOW_FUNC(mode);
 static SYSFS_STORE_FUNC(mode);
 static DEVICE_ATTR_RW(mode);
 
-static void update_motors(struct device *dev);
-
 static struct attribute *vkn_motors_attrs[] = {
     &dev_attr_speed.attr,
     &dev_attr_mode.attr,
@@ -107,14 +105,19 @@ ATTRIBUTE_GROUPS(vkn_motors);
 static struct class  *vkn_motors_class;
 static struct device *vkn_motors_dev[2];
 
-struct gpio_desc *motora_ina, *motora_inb, *motora_en,
-                 *motorb_ina, *motorb_inb, *motorb_en;
+struct motor_gpios {
+    struct gpio_desc *input_a, *input_b, *enable;
+};
 
 static struct motor_data {
+    struct motor_gpios gpios;
     u8 mode;
     u8 speed;
     struct mutex lock;
 } motors_data[2];
+
+static void update_motors(struct device *dev);
+static void update_motor(struct device *dev, struct motor_data *m_data);
 
 static int show_gpio_request_error(struct platform_device *pdev, struct gpio_desc *gpio, const char *gpio_name) {
     int error = PTR_ERR_OR_ZERO(gpio);
@@ -138,12 +141,13 @@ static void free_gpio(struct gpio_desc *gpio, int default_value) {
 }
 
 static void free_all_gpios(void) {
-    free_gpio(motora_en, 0);
-    free_gpio(motora_ina, 0);
-    free_gpio(motora_inb, 0);
-    free_gpio(motorb_en, 0);
-    free_gpio(motorb_ina, 0);
-    free_gpio(motorb_inb, 0);
+    int i;
+
+    for(i=0;i<2; i++) {
+        free_gpio(motors_data[i].gpios.enable, 0);
+        free_gpio(motors_data[i].gpios.input_a, 0);
+        free_gpio(motors_data[i].gpios.input_b, 0);
+    }
 
     gpiod_remove_lookup_table(&motors_table);
 
@@ -163,12 +167,12 @@ static int check_gpios_request(struct platform_device *pdev) {
         struct gpio_desc *desc;
         const char *name;
     } gpios_to_check[] = {
-        {motora_en,  "MOTORA_ENABLE"},
-        {motora_ina, "MOTORA_INPUT1"},
-        {motora_inb, "MOTORA_INPUT2"},
-        {motorb_en,  "MOTORB_ENABLE"},
-        {motorb_ina, "MOTORB_INPUT1"},
-        {motorb_inb, "MOTORB_INPUT2"}
+        {motors_data[MOTOR_A].gpios.enable,  "MOTORA_ENABLE"},
+        {motors_data[MOTOR_A].gpios.input_a, "MOTORA_INPUT1"},
+        {motors_data[MOTOR_A].gpios.input_b, "MOTORA_INPUT2"},
+        {motors_data[MOTOR_B].gpios.enable,  "MOTORB_ENABLE"},
+        {motors_data[MOTOR_B].gpios.input_a, "MOTORB_INPUT1"},
+        {motors_data[MOTOR_B].gpios.input_b, "MOTORB_INPUT2"}
     };
 
     for (int i=0; i<ARRAY_SIZE(gpios_to_check); i++){
@@ -195,12 +199,12 @@ static int vkn_motor_probe(struct platform_device *pdev) {
 
     gpiod_add_lookup_table(&motors_table);
 
-    motora_en  = gpiod_get_index(&pdev->dev, MOTORA_GRP_NAME, 0, GPIOD_OUT_LOW);
-    motora_ina = gpiod_get_index(&pdev->dev, MOTORA_GRP_NAME, 1, GPIOD_OUT_LOW);
-    motora_inb = gpiod_get_index(&pdev->dev, MOTORA_GRP_NAME, 2, GPIOD_OUT_LOW);
-    motorb_en  = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 0, GPIOD_OUT_LOW);
-    motorb_ina = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 1, GPIOD_OUT_LOW);
-    motorb_inb = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 2, GPIOD_OUT_LOW);
+    motors_data[MOTOR_A].gpios.enable  = gpiod_get_index(&pdev->dev, MOTORA_GRP_NAME, 0, GPIOD_OUT_LOW);
+    motors_data[MOTOR_A].gpios.input_a = gpiod_get_index(&pdev->dev, MOTORA_GRP_NAME, 1, GPIOD_OUT_LOW);
+    motors_data[MOTOR_A].gpios.input_b = gpiod_get_index(&pdev->dev, MOTORA_GRP_NAME, 2, GPIOD_OUT_LOW);
+    motors_data[MOTOR_B].gpios.enable  = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 0, GPIOD_OUT_LOW);
+    motors_data[MOTOR_B].gpios.input_a = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 1, GPIOD_OUT_LOW);
+    motors_data[MOTOR_B].gpios.input_b = gpiod_get_index(&pdev->dev, MOTORB_GRP_NAME, 2, GPIOD_OUT_LOW);
     error = check_gpios_request(pdev);
     if(error) {
         free_all_gpios();
@@ -232,8 +236,8 @@ static int vkn_motor_probe(struct platform_device *pdev) {
 
     update_motors(&pdev->dev);
     /* TODO: Gerenciar enables pelo PWM */
-    gpiod_set_value(motora_en, 1);
-    gpiod_set_value(motorb_en, 1);
+    gpiod_set_value(motors_data[MOTOR_A].gpios.enable, 1);
+    gpiod_set_value(motors_data[MOTOR_B].gpios.enable, 1);
 
     return error;
 }
@@ -250,13 +254,11 @@ static void vkn_motor_shutdown(struct platform_device *pdev) {
 }
 
 static int vkn_motor_suspend(struct platform_device *pdev, pm_message_t state) {
-    gpiod_set_value(motora_en, 0);
-    gpiod_set_value(motora_ina, 0);
-    gpiod_set_value(motora_inb, 0);
-    gpiod_set_value(motorb_en, 0);
-    gpiod_set_value(motorb_ina, 0);
-    gpiod_set_value(motorb_inb, 0);
-
+    for (int i=0; i<2; i++) {
+        gpiod_set_value(motors_data[i].gpios.enable, 0);
+        gpiod_set_value(motors_data[i].gpios.input_a, 0);
+        gpiod_set_value(motors_data[i].gpios.input_b, 0);
+    }
     return 0;
 }
 
@@ -317,8 +319,6 @@ static SYSFS_STORE_FUNC(speed) {
 
     data->speed = val;
 
-    update_motors(dev); /* FIXME: Fica melhor se atualizar apenas o motor necessário */
-
     return count;
 }
 
@@ -340,16 +340,15 @@ static SYSFS_STORE_FUNC(mode) {
 
     data->mode = val;
 
-    update_motors(dev); /* FIXME: Fica melhor se atualizar apenas o motor necessário */
+    update_motor(dev, data);
 
     return count;
 }
 
-static void update_motor(struct device *dev,
-                         struct motor_data *m_data,
-                         struct gpio_desc *m_in1,
-                         struct gpio_desc *m_in2
-                         ) {
+static void update_motor(struct device *dev, struct motor_data *m_data) {
+    struct gpio_desc *m_in1 = m_data->gpios.input_a,
+                     *m_in2 = m_data->gpios.input_b;
+
     switch(m_data->mode) {
         case WHEEL_MODE_IDLE:
             gpiod_set_value(m_in1, 0);
@@ -371,8 +370,9 @@ static void update_motor(struct device *dev,
 }
 
 static void update_motors(struct device *dev) {
-    update_motor(dev, &motors_data[MOTOR_A], motora_ina, motora_inb);
-    update_motor(dev, &motors_data[MOTOR_B], motorb_ina, motorb_inb);
+    for (int i=0; i<2; i++) {
+        update_motor(dev, &motors_data[i]);
+    }
 }
 
 
