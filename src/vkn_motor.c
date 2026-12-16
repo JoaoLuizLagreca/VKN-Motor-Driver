@@ -422,11 +422,11 @@ static void update_timer(struct motor_data *m_data) {
     u8 level, rel_speed, boost=0;
     unsigned long flag;
 
-    if(speed <= PWM_MIN_DUTY) {
+    if(speed <= 0x00) {
         ns_duty = 0;
         ns_off = PWM_NS_TOTAL;
         level = 0;
-    } else if (speed >= PWM_MAX_DUTY) {
+    } else if (speed >= 0xFF) {
         ns_duty = PWM_NS_TOTAL;
         ns_off = 0;
         level = 1;
