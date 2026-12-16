@@ -88,6 +88,11 @@ static struct gpiod_lookup_table motors_table = {
 
 static const char *motor_names[2] = {MOTORA_GRP_NAME, MOTORB_GRP_NAME};
 
+#define PWM_NS_TOTAL  (1000000000ULL / PWM_FREQ)
+#define PWM_REL_MAX   (0xFF - PWM_MAX_DUTY)
+#define PWM_REL_DUTY  (PWM_MAX_DUTY - PWM_MIN_DUTY)
+#define PWM_NS_INCREM (PWM_NS_TOTAL * (PWM_MIN_DUTY + PWM_REL_MAX)) / 0xFF
+
 #define SYSFS_SHOW_FUNC(_name) \
     ssize_t _name##_show(struct device *dev, struct device_attribute *attr, char *buf)
 #define SYSFS_STORE_FUNC(_name) \
@@ -412,22 +417,22 @@ static void update_motors(struct device *dev) {
 
 static void update_timer(struct motor_data *m_data) {
     u8 speed = m_data->speed;
-    u32 ns_total = 1000000000ULL / PWM_FREQ;
     u32 ns_duty, ns_off;
-    u8 level, boost=0;
+    u8 level, rel_speed, boost=0;
     unsigned long flag;
 
     if(speed <= PWM_MIN_DUTY) {
         ns_duty = 0;
-        ns_off = ns_total;
+        ns_off = PWM_NS_TOTAL;
         level = 0;
     } else if (speed >= PWM_MAX_DUTY) {
-        ns_duty = ns_total;
+        ns_duty = PWM_NS_TOTAL;
         ns_off = 0;
         level = 1;
     } else {
-        ns_duty = (ns_total * speed) / 0xFF;
-        ns_off = ns_total - ns_duty;
+        rel_speed = (speed * PWM_REL_DUTY) / 0xFF;
+        ns_duty = ((PWM_NS_TOTAL * rel_speed) / 0xFF) + PWM_NS_INCREM;
+        ns_off = PWM_NS_TOTAL - ns_duty;
         level = ns_duty > 0 ? 1 : 0;
         boost = 1;
     }
