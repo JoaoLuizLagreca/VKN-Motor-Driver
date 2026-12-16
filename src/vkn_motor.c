@@ -330,6 +330,15 @@ static void __exit vkn_motor_exit(void) {
     platform_driver_unregister(&vkn_motor_driver);
 }
 
+/* FIXME: Cheque a velocidade real pelo sensor de passo para determinar o impulso */
+#define PWM_BOOST ( \
+    m_data->pwm.duty == 0 || \
+    ( \
+        m_data->mode == WHEEL_MODE_IDLE || \
+        m_data->mode == WHEEL_MODE_STOP \
+    ) \
+) ? 1 : 0
+
 static SYSFS_SHOW_FUNC(speed) {
     struct motor_data *data = dev_get_drvdata(dev);
 
@@ -362,7 +371,7 @@ static SYSFS_SHOW_FUNC(mode) {
 }
 
 static SYSFS_STORE_FUNC(mode) {
-    struct motor_data *data = dev_get_drvdata(dev);
+    struct motor_data *m_data = dev_get_drvdata(dev);
 
     u8 val;
     int ret;
@@ -371,11 +380,15 @@ static SYSFS_STORE_FUNC(mode) {
     if (ret)
         return ret;
 
-    spin_lock(&data->slock_m);
-    data->mode = val;
+    spin_lock(&m_data->slock_m);
 
-    update_motor(dev, data);
-    spin_unlock(&data->slock_m);
+    spin_lock(&m_data->pwm.slock);
+    m_data->pwm.boost = PWM_BOOST;
+    m_data->mode = val;
+    spin_unlock(&m_data->pwm.slock);
+
+    update_motor(dev, m_data);
+    spin_unlock(&m_data->slock_m);
 
     return count;
 }
@@ -396,16 +409,10 @@ static void update_motor(struct device *dev, struct motor_data *m_data) {
         case WHEEL_MODE_FORW:
             gpiod_set_value(m_in1, 1);
             gpiod_set_value(m_in2, 0);
-            spin_lock(&m_data->pwm.slock);
-            m_data->pwm.boost = 1;
-            spin_unlock(&m_data->pwm.slock);
         break;
         case WHEEL_MODE_BACK:
             gpiod_set_value(m_in1, 0);
             gpiod_set_value(m_in2, 1);
-            spin_lock(&m_data->pwm.slock);
-            m_data->pwm.boost = 1;
-            spin_unlock(&m_data->pwm.slock);
         break;
     }
 }
@@ -435,7 +442,7 @@ static void update_timer(struct motor_data *m_data) {
         ns_duty = ((PWM_NS_TOTAL * rel_speed) / 0xFF) + PWM_NS_INCREM;
         ns_off = PWM_NS_TOTAL - ns_duty;
         level = ns_duty > 0 ? 1 : 0;
-        boost = 1;
+        boost = PWM_BOOST;
     }
 
     spin_lock_irqsave(&m_data->pwm.slock, flag);
