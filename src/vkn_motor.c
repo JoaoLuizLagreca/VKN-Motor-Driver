@@ -1,4 +1,9 @@
 // SPDX-License-Identifier:  GPL-2.0-or-later
+/*
+ * TODO: Sensor de passo
+ * TODO: Adaptar PWMs dinamicamente pelo motor de passo
+ * TODO: Expor velocidade real (motor_X/sensor)
+*/
 
 #include <linux/err.h>
 #include <linux/module.h>
