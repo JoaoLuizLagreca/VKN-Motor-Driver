@@ -459,7 +459,7 @@ static enum hrtimer_restart pwm_timer(struct hrtimer *timer) {
 
     if(pwm_d->boost) {
         gpiod_set_value(gpios_d->enable, 1);
-        ns_next = 1000000000ULL / (PWM_FREQ / 2);
+        ns_next = 1000000000ULL / 50;
         pwm_d->boost = 0;
     }else {
         if(pwm_d->level) {
