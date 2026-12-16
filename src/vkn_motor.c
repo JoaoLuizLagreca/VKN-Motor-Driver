@@ -17,6 +17,7 @@
 #define PWM_FREQ 5000
 #define PWM_MAX_DUTY 255
 #define PWM_MIN_DUTY 0
+#define PWM_NS_IMPULSE 1000000000ULL / 50;
 
 #define MOTORA_GRP_NAME     "motor_a"
 #define MOTORA_ENA_CHIP     "GPIOB"
@@ -459,7 +460,7 @@ static enum hrtimer_restart pwm_timer(struct hrtimer *timer) {
 
     if(pwm_d->boost) {
         gpiod_set_value(gpios_d->enable, 1);
-        ns_next = 1000000000ULL / 50;
+        ns_next = PWM_NS_IMPULSE;
         pwm_d->boost = 0;
     }else {
         if(pwm_d->level) {
