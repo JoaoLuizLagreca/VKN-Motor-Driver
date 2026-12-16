@@ -380,6 +380,7 @@ static SYSFS_STORE_FUNC(mode) {
 
     u8 val;
     int ret;
+    unsigned long flag;
 
     ret = kstrtou8(buf, 10, &val);
     if (ret)
@@ -387,10 +388,10 @@ static SYSFS_STORE_FUNC(mode) {
 
     spin_lock(&m_data->slock_m);
 
-    spin_lock(&m_data->pwm.slock);
+    spin_lock_irqsave(&m_data->pwm.slock, flag);
     m_data->pwm.boost = PWM_BOOST;
     m_data->mode = val;
-    spin_unlock(&m_data->pwm.slock);
+    spin_unlock_irqrestore(&m_data->pwm.slock, flag);
 
     update_motor(dev, m_data);
     spin_unlock(&m_data->slock_m);
