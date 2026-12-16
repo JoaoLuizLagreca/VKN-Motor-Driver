@@ -16,7 +16,7 @@
 
 #define PWM_FREQ 5000
 #define PWM_MAX_DUTY 255
-#define PWM_MIN_DUTY 0
+#define PWM_MIN_DUTY 95
 #define PWM_NS_IMPULSE 1000000000ULL / 50;
 
 #define MOTORA_GRP_NAME     "motor_a"
