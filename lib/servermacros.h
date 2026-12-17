@@ -1,4 +1,5 @@
 #define SOCKET_NAME "/var/run/motor.sock"
+#define DEV_PATH    "/sys/class/vkn_motors"
 #define BUFFER_SIZE 5
 
 /* Basic controls */

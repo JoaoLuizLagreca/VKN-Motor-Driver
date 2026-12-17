@@ -1,17 +1,18 @@
 #pragma once
 
 #include "controller.hpp"
+#include "communicator.hpp"
 #include <stdio.h>
 #include <stdlib.h>
-#include "driver.hpp"
 #include "servermacros.h"
+#include "drivermacros.h"
 #include <cmath>
 #include <numbers>
 #include <math.h>
 
 
 namespace motor {
-    controller::controller(motor::driver &motor_drv) : motor_drv(motor_drv) {
+    controller::controller(motor::communicator &comm) : comm(comm) {
         speed = 0xFF;
         angle = 0;
         mvt_mode = MVT_MODE_IDLE;
@@ -28,41 +29,41 @@ namespace motor {
             spb = speed;
         }
 
-        motor_drv.setWheelSpeed(MOTOR_A, spa);
-        motor_drv.setWheelSpeed(MOTOR_B, spb);
+        comm.setWheelSpeed(MOTOR_A, spa);
+        comm.setWheelSpeed(MOTOR_B, spb);
     }
 
     void controller::update(){
         switch(mvt_mode){
             case MVT_MODE_IDLE:
-                motor_drv.setWheelMode(MOTOR_A, WHEEL_MODE_IDLE);
-                motor_drv.setWheelMode(MOTOR_B, WHEEL_MODE_IDLE);
+                comm.setWheelMode(MOTOR_A, WHEEL_MODE_IDLE);
+                comm.setWheelMode(MOTOR_B, WHEEL_MODE_IDLE);
             break;
             case MVT_MODE_STOP:
-                motor_drv.setWheelMode(MOTOR_A, WHEEL_MODE_STOP);
-                motor_drv.setWheelMode(MOTOR_B, WHEEL_MODE_STOP);
+                comm.setWheelMode(MOTOR_A, WHEEL_MODE_STOP);
+                comm.setWheelMode(MOTOR_B, WHEEL_MODE_STOP);
             break;
             case MVT_MODE_FWRD:
-                motor_drv.setWheelMode(MOTOR_A, WHEEL_MODE_FORW);
-                motor_drv.setWheelMode(MOTOR_B, WHEEL_MODE_FORW);
+                comm.setWheelMode(MOTOR_A, WHEEL_MODE_FORW);
+                comm.setWheelMode(MOTOR_B, WHEEL_MODE_FORW);
                 update_wheels();
             break;
             case MVT_MODE_BACK:
-                motor_drv.setWheelMode(MOTOR_A, WHEEL_MODE_BACK);
-                motor_drv.setWheelMode(MOTOR_B, WHEEL_MODE_BACK);
+                comm.setWheelMode(MOTOR_A, WHEEL_MODE_BACK);
+                comm.setWheelMode(MOTOR_B, WHEEL_MODE_BACK);
                 update_wheels();
             break;
             case MVT_MODE_CLKW:
-                motor_drv.setWheelMode(MOTOR_A, WHEEL_MODE_FORW);
-                motor_drv.setWheelMode(MOTOR_B, WHEEL_MODE_BACK);
-                motor_drv.setWheelSpeed(MOTOR_A, speed);
-                motor_drv.setWheelSpeed(MOTOR_B, speed);
+                comm.setWheelMode(MOTOR_A, WHEEL_MODE_FORW);
+                comm.setWheelMode(MOTOR_B, WHEEL_MODE_BACK);
+                comm.setWheelSpeed(MOTOR_A, speed);
+                comm.setWheelSpeed(MOTOR_B, speed);
             break;
             case MVT_MODE_CCKW:
-                motor_drv.setWheelMode(MOTOR_A, WHEEL_MODE_BACK);
-                motor_drv.setWheelMode(MOTOR_B, WHEEL_MODE_FORW);
-                motor_drv.setWheelSpeed(MOTOR_A, speed);
-                motor_drv.setWheelSpeed(MOTOR_B, speed);
+                comm.setWheelMode(MOTOR_A, WHEEL_MODE_BACK);
+                comm.setWheelMode(MOTOR_B, WHEEL_MODE_FORW);
+                comm.setWheelSpeed(MOTOR_A, speed);
+                comm.setWheelSpeed(MOTOR_B, speed);
             break;
         }
     }
