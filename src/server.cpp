@@ -9,9 +9,10 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/stat.h>
-#include <driver.hpp>
 #include <controller.hpp>
+#include <communicator.hpp>
 #include <servermacros.h>
+#include <drivermacros.h>
 
 void closure();
 void treatData(uint8_t *data);
@@ -19,13 +20,19 @@ void treatData(uint8_t *data);
 struct sockaddr_un addr;
 int listen_sock, client;
 uint8_t *buffer;
-motor::driver motor_drv;
-motor::controller ctrl(motor_drv);
+motor::communicator comm;
+motor::controller ctrl(comm);
 
-int main() {
+int main() { /* FIXME: Isso não parece dar uma saída segura em caso de erros */
 	int ret;
+	struct stat info;
 	int bfs = BUFFER_SIZE * sizeof(uint8_t);
-	
+
+	if (!(stat(DEV_PATH, &info) == 0 && S_ISDIR(info.st_mode))) {
+		perror("Kernel driver isn't loaded");
+		exit(EXIT_FAILURE);
+	}
+
 	printf("Initializing motor driver server... \n");
 	
 	if (atexit(closure) != 0){
@@ -60,6 +67,12 @@ int main() {
 		perror("Error chmoding socket");
 		exit(EXIT_FAILURE);
 	}
+
+	ret = comm.setup();
+	if (ret < 0) {
+		perror("Error preparing kernel communicator");
+		exit(EXIT_FAILURE);
+	}
 	
 	ret = listen(listen_sock, 5);
 	if (ret == -1) {
@@ -67,8 +80,6 @@ int main() {
 		exit(EXIT_FAILURE);
 	}
 	
-	/* FIXME: Detectar erro */
-	motor_drv.init();
 	ctrl.update();
 	
 	printf("Motor driver server started\n");
@@ -106,9 +117,8 @@ void closure() {
 	close(listen_sock);
 	unlink(SOCKET_NAME);
 	
-	/* FIXME: Verificar se o driver foi iniciado */
 	ctrl.setMovementMode(MVT_MODE_IDLE);
-	motor_drv.free();
+	comm.free();
 	
 	return;
 }
@@ -181,8 +191,8 @@ void treatData(uint8_t *data){
 			buf_s = sizeof(uint8_t) * 2;
 			r_buf = (uint8_t *)malloc(buf_s);
 			/* FIXME: CHKSPEED deve retornar a velocidade REAL identificada pelos sensores, e não o alvo */
-			r_buf[0] = motor_drv.getWheelSpeed(MOTOR_A);
-			r_buf[1] = motor_drv.getWheelSpeed(MOTOR_B);
+			r_buf[0] = comm.getWheelSpeed(MOTOR_A);
+			r_buf[1] = comm.getWheelSpeed(MOTOR_B);
 
 			ret = send(client, r_buf, buf_s, MSG_EOR);
 			free(r_buf);
@@ -194,8 +204,8 @@ void treatData(uint8_t *data){
 		case FUNC_GETWSPED:
 			buf_s = sizeof(uint8_t) * 2;
 			r_buf = (uint8_t *)malloc(buf_s);
-			r_buf[0] = motor_drv.getWheelSpeed(MOTOR_A);
-			r_buf[1] = motor_drv.getWheelSpeed(MOTOR_B);
+			r_buf[0] = comm.getWheelSpeed(MOTOR_A);
+			r_buf[1] = comm.getWheelSpeed(MOTOR_B);
 
 			ret = send(client, r_buf, buf_s, MSG_EOR);
 			free(r_buf);
@@ -205,18 +215,18 @@ void treatData(uint8_t *data){
 		break;
 
 		case FUNC_SLWSPEED:
-			motor_drv.setWheelSpeed(MOTOR_A, data[1]);
+			comm.setWheelSpeed(MOTOR_A, data[1]);
 		break;
 
 		case FUNC_SRWSPEED:
-			motor_drv.setWheelSpeed(MOTOR_B, data[1]);
+			comm.setWheelSpeed(MOTOR_B, data[1]);
 		break;
 
 		case FUNC_GETWMODE:
 			buf_s = sizeof(uint8_t) * 2;
 			r_buf = (uint8_t *)malloc(buf_s);
-			r_buf[0] = motor_drv.getWheelMode(MOTOR_A);
-			r_buf[1] = motor_drv.getWheelMode(MOTOR_B);
+			r_buf[0] = comm.getWheelMode(MOTOR_A);
+			r_buf[1] = comm.getWheelMode(MOTOR_B);
 
 			ret = send(client, r_buf, buf_s, MSG_EOR);
 			free(r_buf);
