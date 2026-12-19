@@ -12,16 +12,35 @@ namespace motor {
     }
 
     int communicator::setup() {
-        char * api_path;
+        char * api_path, *sp_path, *md_path;
+        int
+        len_p = sizeof(char)*(strlen(driver_path)+8),
+        len_s = len_p + sizeof(char)*7,
+        len_m = len_p + sizeof(char)*5;
         for(int i=0; i<ARRAY_SIZE(motors); i++) {
-            api_path = std::strcat(std::strcat((char *)(driver_path), motor_names[i]), "/");
-            motors[i].mode = std::fopen(strcat(api_path, "mode"), "a+");
-            motors[i].speed = std::fopen(strcat(api_path, "speed"), "a+");
+            api_path = (char *)std::malloc(len_p);
+            sp_path = (char *)std::malloc(len_s);
+            md_path = (char *)std::malloc(len_m);
+            std::strcpy(api_path, driver_path);
+            std::strcat(api_path, motor_names[i]);
+            std::strcat(api_path, "/");
+            std::strcpy(sp_path, api_path);
+            std::strcpy(md_path, api_path);
+            std::strcat(sp_path, "speed");
+            std::strcat(md_path, "mode");
+            motors[i].mode = std::fopen(md_path, "a+");
+            motors[i].speed = std::fopen(sp_path, "a+");
             if(!(motors[i].mode && motors[i].speed)) {
                 perror("Error opening motor descriptors");
                 free();
+                std::free(api_path);
+                std::free(sp_path);
+                std::free(md_path);
                 return -1;
             }
+            std::free(api_path);
+            std::free(sp_path);
+            std::free(md_path);
         }
 
         return 0;
