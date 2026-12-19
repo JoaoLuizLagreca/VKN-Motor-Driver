@@ -62,6 +62,10 @@ namespace motor {
             perror("Invalid wheel ID");
             return;
         }
+        if(!motors[wheel].speed) {
+            perror("File descriptor unavailable");
+            return;
+        }
 
         int ret = std::fprintf(motors[wheel].speed, "%u", speed);
 
@@ -71,6 +75,11 @@ namespace motor {
     }
 
     uint8_t communicator::getWheelSpeed(uint8_t wheel) {
+        if(!motors[wheel].speed) {
+            perror("File descriptor unavailable");
+            return 0;
+        }
+
         int n;
         uint8_t r_speed;
         char *buf = (char *)malloc(sizeof(char)*4);
@@ -90,6 +99,10 @@ namespace motor {
             perror("Invalid wheel ID");
             return;
         }
+        if(!motors[wheel].mode) {
+            perror("File descriptor unavailable");
+            return;
+        }
 
         int ret = std::fprintf(motors[wheel].mode, "%u", mode);
 
@@ -99,6 +112,11 @@ namespace motor {
     }
 
     uint8_t communicator::getWheelMode(uint8_t wheel) {
+        if(!motors[wheel].mode) {
+            perror("File descriptor unavailable");
+            return 0;
+        }
+
         int n;
         uint8_t r_mode;
         char *buf = (char *)malloc(sizeof(char)*2);
