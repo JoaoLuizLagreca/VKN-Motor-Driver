@@ -58,12 +58,16 @@ namespace motor {
     }
 
     void communicator::setWheelSpeed(uint8_t wheel, uint8_t speed) {
-        if (wheel < 0 || wheel >= 1) {
+        if (wheel < 0 || wheel > 1) {
             perror("Invalid wheel ID");
             return;
         }
 
-        std::fprintf(motors[wheel].speed, "%u", speed);
+        int ret = std::fprintf(motors[wheel].speed, "%u", speed);
+
+        if (ret < 0) {
+            perror("Error writing speed");
+        }
     }
 
     uint8_t communicator::getWheelSpeed(uint8_t wheel) {
@@ -82,21 +86,15 @@ namespace motor {
     }
 
     void communicator::setWheelMode(uint8_t wheel, uint8_t mode) {
-        if (wheel < 0 || wheel >= 1) {
+        if (wheel < 0 || wheel > 1) {
             perror("Invalid wheel ID");
             return;
         }
 
-        switch (mode) {
-            case WHEEL_MODE_IDLE ||
-                 WHEEL_MODE_STOP ||
-                 WHEEL_MODE_FORW ||
-                 WHEEL_MODE_BACK:
-                std::fprintf(motors[wheel].mode, "%u", mode);
-            break;
-            default:
-                perror("Invalid mode ID");
-            return;
+        int ret = std::fprintf(motors[wheel].mode, "%u", mode);
+
+        if (ret < 0) {
+            perror("Error writing mode");
         }
     }
 
