@@ -23,28 +23,30 @@ uint8_t *buffer;
 motor::communicator comm;
 motor::controller ctrl(comm);
 
+void print_error(char *message);
+
 int main() { /* FIXME: Isso não parece dar uma saída segura em caso de erros */
 	int ret;
 	struct stat info;
 	int bfs = BUFFER_SIZE * sizeof(uint8_t);
 
 	if (!(stat(DEV_PATH, &info) == 0 && S_ISDIR(info.st_mode))) {
-		perror("Kernel driver isn't loaded");
+		print_error("Kernel driver isn't loaded");
 		exit(EXIT_FAILURE);
 	}
 
 	printf("Initializing motor driver server... \n");
 	
 	if (atexit(closure) != 0){
-		perror("Error registering atexit");
+		print_error("Error registering atexit");
 		exit(EXIT_FAILURE);
 	}
-	
+
 	unlink(SOCKET_NAME);
 	
 	listen_sock = socket(AF_UNIX, SOCK_SEQPACKET, 0);
 	if (listen_sock == -1) {
-		perror("Error creating server socket");
+		print_error("Error creating server socket");
 		exit(EXIT_FAILURE);
 	}
 	
@@ -54,7 +56,7 @@ int main() { /* FIXME: Isso não parece dar uma saída segura em caso de erros *
 	ret = bind(listen_sock, (const struct sockaddr *) &addr, 
 		sizeof(struct sockaddr_un));
 	if (ret == -1) {
-		perror("Error binding socket");
+		print_error("Error binding socket");
 		exit(EXIT_FAILURE);
 	}
 	
@@ -64,19 +66,19 @@ int main() { /* FIXME: Isso não parece dar uma saída segura em caso de erros *
 		S_IROTH|S_IWOTH
 	);
 	if (ret == -1) {
-		perror("Error chmoding socket");
+		print_error("Error chmoding socket");
 		exit(EXIT_FAILURE);
 	}
 
 	ret = comm.setup();
 	if (ret < 0) {
-		perror("Error preparing kernel communicator");
+		print_error("Error preparing kernel communicator");
 		exit(EXIT_FAILURE);
 	}
 	
 	ret = listen(listen_sock, 5);
 	if (ret == -1) {
-		perror("Error listening to socket");
+		print_error("Error listening to socket");
 		exit(EXIT_FAILURE);
 	}
 	
@@ -87,7 +89,7 @@ int main() { /* FIXME: Isso não parece dar uma saída segura em caso de erros *
 	while (true) {
 			client = accept(listen_sock, NULL, NULL);
 			if (client == -1) {
-				perror("Error accepting data");
+				print_error("Error accepting data");
 				continue;
 			}
 			
@@ -96,7 +98,7 @@ int main() { /* FIXME: Isso não parece dar uma saída segura em caso de erros *
 				memset(buffer, 0, bfs);
 				ret = recv(client, buffer, bfs, 0);
 				if (ret == -1){
-					perror("Error receiving data");
+					print_error("Error receiving data");
 					break;
 				}
 				if (ret == 0){
@@ -235,4 +237,9 @@ void treatData(uint8_t *data){
 			}
 		break;
 	}
+}
+
+void print_error(char *message) {
+	perror(message);
+	std::fprintf(stderr, "ERROR: %s\n", message);
 }
