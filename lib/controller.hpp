@@ -18,7 +18,7 @@ namespace motor {
             uint8_t speed;
             int8_t angle;
             uint8_t mvt_mode;
-            motor::communicator comm;
+            motor::communicator &comm;
             void update_wheels();
         public:
             explicit controller(motor::communicator &comm);
