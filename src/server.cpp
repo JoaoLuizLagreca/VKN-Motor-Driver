@@ -126,7 +126,9 @@ void closure() {
 }
 
 void treatData(uint8_t *data){
+	#ifdef DEBUG
 	printf("Received command %#04x\n", data[0]);
+	#endif
 
 	int ret;
 	uint8_t *r_buf;
