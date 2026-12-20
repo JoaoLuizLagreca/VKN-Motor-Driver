@@ -30,6 +30,8 @@ namespace motor {
             std::strcat(md_path, "mode");
             motors[i].mode = std::fopen(md_path, "a+");
             motors[i].speed = std::fopen(sp_path, "a+");
+            std::setvbuf(motors[i].speed, NULL, _IONBF, 0);
+            std::setvbuf(motors[i].mode,  NULL, _IONBF, 0);
             if(!(motors[i].mode && motors[i].speed)) {
                 perror("Error opening motor descriptors");
                 free();
@@ -67,7 +69,7 @@ namespace motor {
             return;
         }
 
-        int ret = std::fprintf(motors[wheel].speed, "%u", speed);
+        int ret = std::fprintf(motors[wheel].speed, "%u\n", speed);
 
         if (ret < 0) {
             perror("Error writing speed");
@@ -104,7 +106,7 @@ namespace motor {
             return;
         }
 
-        int ret = std::fprintf(motors[wheel].mode, "%u", mode);
+        int ret = std::fprintf(motors[wheel].mode, "%u\n", mode);
 
         if (ret < 0) {
             perror("Error writing mode");
