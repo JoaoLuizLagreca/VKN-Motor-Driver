@@ -14,7 +14,7 @@ namespace motor {
     int communicator::setup() {
         char * api_path, *sp_path, *md_path;
         int
-        len_p = sizeof(char)*(strlen(driver_path)+8),
+        len_p = sizeof(char)*(strlen(driver_path)+9),
         len_s = len_p + sizeof(char)*7,
         len_m = len_p + sizeof(char)*5;
         for(int i=0; i<ARRAY_SIZE(motors); i++) {
