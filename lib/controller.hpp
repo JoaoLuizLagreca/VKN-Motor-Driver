@@ -1,7 +1,7 @@
 #pragma once
 
-#include "driver.hpp"
 #include <stdint.h>
+#include <communicator.hpp>
 
 #define MVT_MODE_IDLE 0x00
 #define MVT_MODE_STOP 0x01
@@ -18,10 +18,10 @@ namespace motor {
             uint8_t speed;
             int8_t angle;
             uint8_t mvt_mode;
-            motor::driver &motor_drv;
+            motor::communicator &comm;
             void update_wheels();
         public:
-            explicit controller(motor::driver &motor_drv);
+            explicit controller(motor::communicator &comm);
             void setMovementMode(uint8_t mvt_mode);
             uint8_t getMovementMode();
             void setAngle(int8_t angle);
